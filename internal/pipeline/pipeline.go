@@ -7,9 +7,9 @@ type TriggerKind string
 
 const (
 	PipelineKind          Kind        = "Pipeline"
-	WebhookTriggerKind    TriggerKind = "ci_webhook"
-	GitChangesTriggerKind TriggerKind = "git_changes"
-	UITriggerKind         TriggerKind = "ui_trigger"
+	WebhookTriggerKind    TriggerKind = "Webhook"
+	GitChangesTriggerKind TriggerKind = "GitChanges"
+	UITriggerKind         TriggerKind = "UITrigger"
 )
 
 func IsValidTriggerKind(kind string) bool {

@@ -21,7 +21,7 @@ export type PipelineRunStatus = "queued" | "running" | "succeeded" | "failed" | 
 export type StepStatus = "in_progress" | "succeeded" | "failed" | "skipped"
 
 export interface PipelineTrigger {
-  type: "ci_webhook" | "git_changes" | "ui_trigger" | string
+  type: "Webhook" | "GitChanges" | "UITrigger" | string
   paths?: string[]
 }
 
