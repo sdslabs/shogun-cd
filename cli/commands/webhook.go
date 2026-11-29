@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 
@@ -14,7 +15,7 @@ var webhookCommand = &cobra.Command{
 }
 
 var webhookTriggerCommand = &cobra.Command{
-	Use:   "trigger <slug> ",
+	Use:   "trigger <slug>",
 	Short: "Trigger a webhook using slug",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -23,16 +24,23 @@ var webhookTriggerCommand = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		body, err := checkPayload(triggerPayload)
+		if err != nil {
+			return err
+		}
 		url := getServer() + "/hook/" + slug
 		fmt.Println("POST", url)
+		fmt.Println("Payload:", string(body))
 		return nil
 	},
 }
 
 var triggerSecret string
+var triggerPayload string
 
 func init() {
 	webhookTriggerCommand.Flags().StringVar(&triggerSecret, "secret", "", "Webhook secret (env=SHOGUN_WEBHOOK_SECRET)")
+	webhookTriggerCommand.Flags().StringVar(&triggerPayload, "payload", "{}", "Webhook payload, JSON object of string values for the pipeline")
 	webhookCommand.AddCommand(webhookTriggerCommand)
 	rootCommand.AddCommand(webhookCommand)
 }
@@ -46,4 +54,14 @@ func getSecret() (string, error) {
 		return env, nil
 	}
 	return "", fmt.Errorf("webhook secret required")
+}
+
+func checkPayload(payload string) ([]byte, error) {
+	body := []byte(payload)
+	var values map[string]string
+	err := json.Unmarshal(body, &values)
+	if err != nil {
+		return nil, fmt.Errorf("invalid payload, must be a JSON object with string values only: %v", err)
+	}
+	return body, nil
 }
