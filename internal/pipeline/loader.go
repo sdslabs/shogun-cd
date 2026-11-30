@@ -103,7 +103,7 @@ func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 			if !p.validTriggers(pipeline, step.TriggerWhen, i) {
 				return false
 			}
-			if step.Target == "" {
+			if step.TargetName == "" {
 				p.logger.LogNewError("step %d exec target cannot be empty", i+1)
 				return false
 			}
@@ -113,7 +113,7 @@ func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 			if !p.validTriggers(pipeline, step.TriggerWhen, i) {
 				return false
 			}
-			if step.Target == "" {
+			if step.TargetName == "" {
 				p.logger.LogNewError("step %d exec target cannot be empty", i+1)
 				return false
 			}
@@ -127,7 +127,7 @@ func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 			if !p.validTriggers(pipeline, step.TriggerWhen, i) {
 				return false
 			}
-			if step.Target == "" {
+			if step.TargetName == "" {
 				p.logger.LogNewError("step %d exec target cannot be empty", i+1)
 				return false
 			}

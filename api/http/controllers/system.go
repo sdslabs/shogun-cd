@@ -107,7 +107,7 @@ func pipelineStepDefinition(step pipelineSteps.Step) map[string]any {
 		config["changes"] = changes
 
 	case *pipelineSteps.SyncStep:
-		config["target"] = typed.Target
+		config["targetName"] = typed.TargetName
 		files := make([]dto.PipelineSyncStepDTO, 0, len(typed.Files))
 		for _, file := range typed.Files {
 			files = append(files, dto.PipelineSyncStepDTO{Src: file.Src, Dst: file.Dst})
@@ -115,11 +115,11 @@ func pipelineStepDefinition(step pipelineSteps.Step) map[string]any {
 		config["files"] = files
 
 	case *pipelineSteps.ExecStep:
-		config["target"] = typed.Target
+		config["targetName"] = typed.TargetName
 		config["commands"] = append([]string(nil), typed.Commands...)
 
 	case *pipelineSteps.ApplyStep:
-		config["target"] = typed.Target
+		config["targetName"] = typed.TargetName
 		config["files"] = append([]string(nil), typed.Files...)
 	}
 

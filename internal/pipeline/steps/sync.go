@@ -15,7 +15,7 @@ import (
 
 type SyncStep struct {
 	TriggerWhen []string     `yaml:"triggerWhen,omitempty"`
-	Target      string       `yaml:"target"` // [TODO]: change this to pointer if needed
+	TargetName  string       `yaml:"targetName"` // [TODO]: change this to pointer if needed
 	Files       []FileUpdate `yaml:"files"`
 }
 
@@ -33,7 +33,7 @@ func (ss *SyncStep) TriggerKinds() []string {
 }
 
 func (ss *SyncStep) TargetInstance() string {
-	return ss.Target
+	return ss.TargetName
 }
 
 func (ss *SyncStep) Execute(ctx context.Context, deps *StepDeps) (string, error) {
@@ -42,30 +42,30 @@ func (ss *SyncStep) Execute(ctx context.Context, deps *StepDeps) (string, error)
 
 	var output string
 	// Validate target
-	targetInstance, exists := deps.Targets[ss.Target]
+	targetInstance, exists := deps.Targets[ss.TargetName]
 	if !exists {
-		return deps.Logger.LogShogunError(output, "Target not found: %s", ss.Target)
+		return deps.Logger.LogShogunError(output, "Target not found: %s", ss.TargetName)
 	}
 	if targetInstance.Metadata.Type != target.ServerType {
-		return deps.Logger.LogShogunError(output, "Sync step can only be executed on server type targets. Target %s is of type %s", ss.Target, targetInstance.Metadata.Type)
+		return deps.Logger.LogShogunError(output, "Sync step can only be executed on server type targets. Target %s is of type %s", ss.TargetName, targetInstance.Metadata.Type)
 	}
 
-	client, err := deps.SSHManager.GetClient(ss.Target)
+	client, err := deps.SSHManager.GetClient(ss.TargetName)
 	// No client or dead client, create a new one
 	if err != nil {
 		sshkey, err := deps.SecretService.FetchSecret(ctx, targetInstance.Spec.AccessSecret)
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to fetch secret for target %s: %v", ss.Target, err)
+			return deps.Logger.LogShogunError(output, "Failed to fetch secret for target %s: %v", ss.TargetName, err)
 		}
 		client, err = deps.SSHManager.NewClient(targetInstance.Metadata.Name, targetInstance.Spec.Host, targetInstance.Spec.Port, targetInstance.Spec.User, []byte(sshkey))
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to create SSH client for target %s: %v", ss.Target, err)
+			return deps.Logger.LogShogunError(output, "Failed to create SSH client for target %s: %v", ss.TargetName, err)
 		}
 	}
 
 	sftpclient, err := sftp.NewClient(client)
 	if err != nil {
-		return deps.Logger.LogShogunError(output, "Failed to create SFTP client for target %s: %v", ss.Target, err)
+		return deps.Logger.LogShogunError(output, "Failed to create SFTP client for target %s: %v", ss.TargetName, err)
 	}
 	defer sftpclient.Close()
 

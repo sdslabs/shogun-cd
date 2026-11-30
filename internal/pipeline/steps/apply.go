@@ -4,7 +4,7 @@ import "context"
 
 type ApplyStep struct {
 	TriggerWhen []string `yaml:"triggerWhen,omitempty"`
-	Target      string   `yaml:"target"` // [TODO]: change this to pointer if needed
+	TargetName  string   `yaml:"targetName"` // [TODO]: change this to pointer if needed
 	Files       []string `yaml:"files"`
 }
 
@@ -17,7 +17,7 @@ func (as *ApplyStep) TriggerKinds() []string {
 }
 
 func (as *ApplyStep) TargetInstance() string {
-	return as.Target
+	return as.TargetName
 }
 
 func (as *ApplyStep) Execute(ctx context.Context, deps *StepDeps) (string, error) {

@@ -28,7 +28,7 @@ func TestListAllPipelinesIncludesLatestRunSummary(t *testing.T) {
 		Metadata: pipeline.Metadata{Name: "deploy-api", Enabled: true},
 		Spec: pipeline.Spec{
 			Triggers: []pipeline.Trigger{{Type: string(pipeline.WebhookTriggerKind)}},
-			Steps:    []pipelineSteps.StepWrapper{{Step: &pipelineSteps.ExecStep{Target: "{{TARGET}}"}}},
+			Steps:    []pipelineSteps.StepWrapper{{Step: &pipelineSteps.ExecStep{TargetName: "{{TARGET}}"}}},
 		},
 	}}}
 	pipelineStore := &systemTestPipelineStore{latest: map[string]*models.PipelineRun{
@@ -138,28 +138,28 @@ func TestPipelineStepDefinitionIncludesAllManifestFields(t *testing.T) {
 			name: "sync",
 			step: &pipelineSteps.SyncStep{
 				TriggerWhen: []string{string(pipeline.GitChangesTriggerKind)},
-				Target:      "production",
+				TargetName:      "production",
 				Files:       []pipelineSteps.FileUpdate{{Src: "compose.yaml", Dst: "~/compose.yaml"}},
 			},
-			want: `{"files":[{"src":"compose.yaml","dst":"~/compose.yaml"}],"target":"production","triggerWhen":["git_changes"]}`,
+			want: `{"files":[{"src":"compose.yaml","dst":"~/compose.yaml"}],"targetName":"production","triggerWhen":["git_changes"]}`,
 		},
 		{
 			name: "exec",
 			step: &pipelineSteps.ExecStep{
 				TriggerWhen: []string{string(pipeline.WebhookTriggerKind)},
-				Target:      "production",
+				TargetName:      "production",
 				Commands:    []string{"docker compose pull", "docker compose up -d"},
 			},
-			want: `{"commands":["docker compose pull","docker compose up -d"],"target":"production","triggerWhen":["ci_webhook"]}`,
+			want: `{"commands":["docker compose pull","docker compose up -d"],"targetName":"production","triggerWhen":["ci_webhook"]}`,
 		},
 		{
 			name: "apply",
 			step: &pipelineSteps.ApplyStep{
 				TriggerWhen: []string{string(pipeline.GitChangesTriggerKind)},
-				Target:      "cluster",
+				TargetName:      "cluster",
 				Files:       []string{"deployment.yaml", "service.yaml"},
 			},
-			want: `{"files":["deployment.yaml","service.yaml"],"target":"cluster","triggerWhen":["git_changes"]}`,
+			want: `{"files":["deployment.yaml","service.yaml"],"targetName":"cluster","triggerWhen":["git_changes"]}`,
 		},
 	}
 
