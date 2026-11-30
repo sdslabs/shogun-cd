@@ -78,7 +78,7 @@ func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 		}
 
 		switch sw.Step.Type() {
-		case pipelineSteps.MutateType, pipelineSteps.SyncType, pipelineSteps.ExecType, pipelineSteps.ApplyType:
+		case pipelineSteps.MutateType, pipelineSteps.SyncType, pipelineSteps.ExecType, pipelineSteps.ApplyType, pipelineSteps.CallType:
 			err := sw.Step.Validate()
 			if err != nil {
 				p.logger.LogNewError("step %d %s", i+1, err.Error())

@@ -14,11 +14,13 @@ const (
 	SyncType   = "sync"
 	ExecType   = "exec"
 	ApplyType  = "apply"
+	CallType   = "call"
 )
 
 type StepWrapper struct {
 	Step Step
 }
+
 type Step interface {
 	// Returns the type of the step as a string
 	Type() string
@@ -59,6 +61,8 @@ func (sw *StepWrapper) UnmarshalYAML(node *yaml.Node) error {
 		step = &ExecStep{}
 	case ApplyType:
 		step = &ApplyStep{}
+	case CallType:
+		step = &CallStep{}
 	default:
 		return fmt.Errorf("unknown step type: %s", stepType)
 	}
