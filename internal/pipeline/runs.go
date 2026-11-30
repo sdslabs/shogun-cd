@@ -5,9 +5,10 @@ import (
 	"time"
 
 	"github.com/kunalvirwal/shogun-cd/internal/models"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 )
 
-func (p *Service) CreatePipelineRun(ctx context.Context, pipelineName string, trigger TriggerKind) (uint, error) {
+func (p *Service) CreatePipelineRun(ctx context.Context, pipelineName string, trigger triggers.Kind) (uint, error) {
 	run := &models.PipelineRun{
 		Pipeline:    pipelineName,
 		TriggerKind: string(trigger),

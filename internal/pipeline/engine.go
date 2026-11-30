@@ -7,11 +7,12 @@ import (
 
 	"github.com/kunalvirwal/shogun-cd/internal/models"
 	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/sshclient"
 	"github.com/kunalvirwal/shogun-cd/internal/target"
 )
 
-func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger TriggerKind, targets map[string]*target.Target, triggerValues map[string]string) (success bool) {
+func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger triggers.Kind, targets map[string]*target.Target, triggerValues map[string]string) (success bool) {
 	ctx := context.Background()
 	defer func() {
 		if err := p.finishPipelineRun(ctx, runID, success); err != nil {
@@ -61,7 +62,7 @@ func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger Trigge
 
 		step := sw.Step
 
-		if !pipelineSteps.ShouldRunForTrigger(step, string(trigger)) {
+		if !pipelineSteps.ShouldRunForTrigger(step, trigger) {
 			output = p.logger.LogShogunInfo(output, "Skipping step %d because its triggerWhen list does not include pipeline trigger '%s'", i+1, string(trigger))
 			continue
 		}

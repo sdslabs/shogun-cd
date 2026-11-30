@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/bmatcuk/doublestar/v4"
-	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 )
 
 func (o *orchestrator) Start() {
@@ -40,9 +40,9 @@ func (o *orchestrator) Start() {
 					if len(p.Spec.Triggers) == 0 {
 						continue
 					} else {
-						if p.Spec.Triggers[0].Type == string(pipeline.GitChangesTriggerKind) {
+						if p.Spec.Triggers[0].Type == triggers.GitChanges {
 							i = 0
-						} else if len(p.Spec.Triggers) > 1 && p.Spec.Triggers[1].Type == string(pipeline.GitChangesTriggerKind) {
+						} else if len(p.Spec.Triggers) > 1 && p.Spec.Triggers[1].Type == triggers.GitChanges {
 							i = 1
 						}
 					}
@@ -71,7 +71,7 @@ func (o *orchestrator) Start() {
 				}
 				// Run matched pipelines
 				for _, p := range triggeredPipelines {
-					if _, err := o.RunPipeline(ctx, p.Metadata.Name, pipeline.GitChangesTriggerKind, nil); err != nil {
+					if _, err := o.RunPipeline(ctx, p.Metadata.Name, triggers.GitChanges, nil); err != nil {
 						o.logger.LogNewError("Failed to start pipeline %s: %v", p.Metadata.Name, err)
 					}
 				}

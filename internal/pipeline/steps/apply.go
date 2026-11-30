@@ -10,17 +10,17 @@ import (
 )
 
 type ApplyStep struct {
-	Name        string   `yaml:"name,omitempty"`
-	TriggerWhen []string `yaml:"triggerWhen,omitempty"`
-	TargetName  string   `yaml:"targetName"` // [TODO]: change this to pointer if needed
-	Files       []string `yaml:"files"`
+	Name        string          `yaml:"name,omitempty"`
+	TriggerWhen []triggers.Kind `yaml:"triggerWhen,omitempty"`
+	TargetName  string          `yaml:"targetName"` // [TODO]: change this to pointer if needed
+	Files       []string        `yaml:"files"`
 }
 
 func (*ApplyStep) Type() string {
 	return ApplyType
 }
 
-func (as *ApplyStep) TriggerKinds() []string {
+func (as *ApplyStep) TriggerKinds() []triggers.Kind {
 	return as.TriggerWhen
 }
 

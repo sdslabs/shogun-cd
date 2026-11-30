@@ -1,25 +1,15 @@
 package pipeline
 
-import pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
-
-type Kind string
-type TriggerKind string
-
-const (
-	PipelineKind          Kind        = "Pipeline"
-	WebhookTriggerKind    TriggerKind = "Webhook"
-	GitChangesTriggerKind TriggerKind = "GitChanges"
-	UITriggerKind         TriggerKind = "UITrigger"
+import (
+	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 )
 
-func IsValidTriggerKind(kind string) bool {
-	switch TriggerKind(kind) {
-	case WebhookTriggerKind, GitChangesTriggerKind, UITriggerKind:
-		return true
-	default:
-		return false
-	}
-}
+type Kind string
+
+const (
+	PipelineKind Kind = "Pipeline"
+)
 
 type Pipeline struct {
 	ApiVersion string   `yaml:"apiVersion"`
@@ -29,23 +19,23 @@ type Pipeline struct {
 }
 
 type Metadata struct {
-	Name    string `yaml:"name"`
+	Name string `yaml:"name"`
 }
 
 type Spec struct {
-	Enabled bool   `yaml:"enabled"`
+	Enabled  bool                        `yaml:"enabled"`
 	Triggers []Trigger                   `yaml:"triggers"`
 	Steps    []pipelineSteps.StepWrapper `yaml:"steps"`
 }
 
 type Trigger struct {
-	Type  string   `yaml:"type"`
-	Paths []string `yaml:"paths,omitempty"`
+	Type  triggers.Kind `yaml:"type"`
+	Paths []string      `yaml:"paths,omitempty"`
 }
 
-func (p *Pipeline) SupportsTrigger(kind TriggerKind) bool {
+func (p *Pipeline) SupportsTrigger(kind triggers.Kind) bool {
 	for _, trigger := range p.Spec.Triggers {
-		if trigger.Type == string(kind) {
+		if trigger.Type == kind {
 			return true
 		}
 	}

@@ -14,6 +14,7 @@ import (
 	"github.com/kunalvirwal/shogun-cd/internal/orchestrator"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
 	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/store"
 	"github.com/kunalvirwal/shogun-cd/internal/target"
 )
@@ -27,8 +28,8 @@ func TestListAllPipelinesIncludesLatestRunSummary(t *testing.T) {
 	orch := &systemTestOrchestrator{pipelines: []*pipeline.Pipeline{{
 		Metadata: pipeline.Metadata{Name: "deploy-api"},
 		Spec: pipeline.Spec{
-			Enabled: true,
-			Triggers: []pipeline.Trigger{{Type: string(pipeline.WebhookTriggerKind)}},
+			Enabled:  true,
+			Triggers: []pipeline.Trigger{{Type: triggers.Webhook}},
 			Steps:    []pipelineSteps.StepWrapper{{Step: &pipelineSteps.ExecStep{TargetName: "{{TARGET}}"}}},
 		},
 	}}}
@@ -36,7 +37,7 @@ func TestListAllPipelinesIncludesLatestRunSummary(t *testing.T) {
 		"deploy-api": {
 			ID:          42,
 			Pipeline:    "deploy-api",
-			TriggerKind: string(pipeline.WebhookTriggerKind),
+			TriggerKind: string(triggers.Webhook),
 			Status:      models.PipelineRunStatusSucceeded,
 			Success:     &succeeded,
 			StartedAt:   startedAt,
@@ -126,41 +127,41 @@ func TestPipelineStepDefinitionIncludesAllManifestFields(t *testing.T) {
 		{
 			name: "mutate",
 			step: &pipelineSteps.MutateStep{
-				TriggerWhen: []string{string(pipeline.WebhookTriggerKind)},
+				TriggerWhen: []triggers.Kind{triggers.Webhook},
 				Changes: []pipelineSteps.Change{{
 					File:        "services/api/compose.yaml",
 					UpdateField: "services.api.image",
 					Value:       "{{IMAGE}}",
 				}},
 			},
-			want: `{"changes":[{"file":"services/api/compose.yaml","updateField":"services.api.image","value":"{{IMAGE}}"}],"triggerWhen":["ci_webhook"]}`,
+			want: `{"changes":[{"file":"services/api/compose.yaml","updateField":"services.api.image","value":"{{IMAGE}}"}],"triggerWhen":["Webhook"]}`,
 		},
 		{
 			name: "sync",
 			step: &pipelineSteps.SyncStep{
-				TriggerWhen: []string{string(pipeline.GitChangesTriggerKind)},
-				TargetName:      "production",
+				TriggerWhen: []triggers.Kind{triggers.GitChanges},
+				TargetName:  "production",
 				Files:       []pipelineSteps.FileUpdate{{Src: "compose.yaml", Dst: "~/compose.yaml"}},
 			},
-			want: `{"files":[{"src":"compose.yaml","dst":"~/compose.yaml"}],"targetName":"production","triggerWhen":["git_changes"]}`,
+			want: `{"files":[{"src":"compose.yaml","dst":"~/compose.yaml"}],"targetName":"production","triggerWhen":["GitChanges"]}`,
 		},
 		{
 			name: "exec",
 			step: &pipelineSteps.ExecStep{
-				TriggerWhen: []string{string(pipeline.WebhookTriggerKind)},
-				TargetName:      "production",
+				TriggerWhen: []triggers.Kind{triggers.Webhook},
+				TargetName:  "production",
 				Commands:    []string{"docker compose pull", "docker compose up -d"},
 			},
-			want: `{"commands":["docker compose pull","docker compose up -d"],"targetName":"production","triggerWhen":["ci_webhook"]}`,
+			want: `{"commands":["docker compose pull","docker compose up -d"],"targetName":"production","triggerWhen":["Webhook"]}`,
 		},
 		{
 			name: "apply",
 			step: &pipelineSteps.ApplyStep{
-				TriggerWhen: []string{string(pipeline.GitChangesTriggerKind)},
-				TargetName:      "cluster",
+				TriggerWhen: []triggers.Kind{triggers.GitChanges},
+				TargetName:  "cluster",
 				Files:       []string{"deployment.yaml", "service.yaml"},
 			},
-			want: `{"files":["deployment.yaml","service.yaml"],"targetName":"cluster","triggerWhen":["git_changes"]}`,
+			want: `{"files":["deployment.yaml","service.yaml"],"targetName":"cluster","triggerWhen":["GitChanges"]}`,
 		},
 	}
 
@@ -187,7 +188,7 @@ var _ orchestrator.Orchestrator = (*systemTestOrchestrator)(nil)
 func (*systemTestOrchestrator) Start()                      {}
 func (*systemTestOrchestrator) RunIndexer()                 {}
 func (*systemTestOrchestrator) StartPoller(context.Context) {}
-func (*systemTestOrchestrator) RunPipeline(context.Context, string, pipeline.TriggerKind, map[string]string) (uint, error) {
+func (*systemTestOrchestrator) RunPipeline(context.Context, string, triggers.Kind, map[string]string) (uint, error) {
 	return 0, nil
 }
 func (*systemTestOrchestrator) PipelineExists(string) bool            { return true }

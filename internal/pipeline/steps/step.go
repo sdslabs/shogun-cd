@@ -1,10 +1,11 @@
 package pipelineSteps
 
 import (
-	"slices"
 	"context"
 	"fmt"
+	"slices"
 
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -22,14 +23,14 @@ type Step interface {
 	// Returns the type of the step as a string
 	Type() string
 	// Returns the triggers that can execute the step. An empty list means every trigger.
-	TriggerKinds() []string
+	TriggerKinds() []triggers.Kind
 	// Runs the step execution logic
 	Execute(ctx context.Context, deps *StepDeps) (string, error)
 	// Retruns if the current config for the step is valid or not
 	Validate() error
 }
 
-func ShouldRunForTrigger(step Step, trigger string) bool {
+func ShouldRunForTrigger(step Step, trigger triggers.Kind) bool {
 	triggerKinds := step.TriggerKinds()
 	if len(triggerKinds) == 0 {
 		return true

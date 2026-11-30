@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 )
 
 // RunPipeline executes a pipeline with the given name, trigger kind, and variables
 // It returns the persisted run ID, or an error if the run could not be started.
-func (o *orchestrator) RunPipeline(ctx context.Context, pipelineName string, triggerKind pipeline.TriggerKind, triggerValues map[string]string) (uint, error) {
+func (o *orchestrator) RunPipeline(ctx context.Context, pipelineName string, triggerKind triggers.Kind, triggerValues map[string]string) (uint, error) {
 
 	pipelines := o.Pipelines.Load()
 	if pipelines == nil {

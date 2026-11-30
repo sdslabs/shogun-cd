@@ -8,6 +8,7 @@ import (
 
 	"github.com/kunalvirwal/shogun-cd/internal/git"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/target"
 	"github.com/kunalvirwal/shogun-cd/internal/utils"
 )
@@ -26,7 +27,7 @@ type Orchestrator interface {
 	// Run repo Poller go routine
 	StartPoller(ctx context.Context)
 	// Executes a pipeline with the given name, trigger kind, and variables
-	RunPipeline(ctx context.Context, pipelineName string, triggerKind pipeline.TriggerKind, triggerValues map[string]string) (uint, error)
+	RunPipeline(ctx context.Context, pipelineName string, triggerKind triggers.Kind, triggerValues map[string]string) (uint, error)
 	// Checks if a pipeline with a given name exists
 	PipelineExists(pipelineName string) bool
 	// Returns snapshots of the currently indexed pipeline and target resources.

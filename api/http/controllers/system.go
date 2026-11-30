@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/kunalvirwal/shogun-cd/api/dto"
 	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 )
 
 func (h *Handler) ListAllTargets(c *gin.Context) {
@@ -41,7 +42,7 @@ func (h *Handler) ListAllPipelines(c *gin.Context) {
 		triggers := make([]dto.PipelineTrigger, 0, len(resource.Spec.Triggers))
 		for _, trigger := range resource.Spec.Triggers {
 			triggers = append(triggers, dto.PipelineTrigger{
-				Type:  trigger.Type,
+				Type:  string(trigger.Type),
 				Paths: append([]string(nil), trigger.Paths...),
 			})
 		}
@@ -52,7 +53,7 @@ func (h *Handler) ListAllPipelines(c *gin.Context) {
 			summary := dto.PipelineStepSummary{
 				Index:       i,
 				Type:        step.Type(),
-				TriggerWhen: append([]string(nil), step.TriggerKinds()...),
+				TriggerWhen: triggerKindsToStrings(step.TriggerKinds()),
 				Config:      pipelineStepDefinition(step),
 			}
 			if targeted, ok := step.(interface{ TargetInstance() string }); ok {
@@ -91,7 +92,7 @@ func (h *Handler) ListAllPipelines(c *gin.Context) {
 func pipelineStepDefinition(step pipelineSteps.Step) map[string]any {
 	config := make(map[string]any)
 	if triggerKinds := step.TriggerKinds(); len(triggerKinds) > 0 {
-		config["triggerWhen"] = append([]string(nil), triggerKinds...)
+		config["triggerWhen"] = triggerKindsToStrings(triggerKinds)
 	}
 
 	switch typed := step.(type) {
@@ -124,4 +125,14 @@ func pipelineStepDefinition(step pipelineSteps.Step) map[string]any {
 	}
 
 	return config
+}
+
+func triggerKindsToStrings(kinds []triggers.Kind) []string {
+	kindsStr := make([]string, len(kinds))
+
+	for i, kind := range kinds {
+		kindsStr[i] = string(kind)
+	}
+
+	return kindsStr
 }

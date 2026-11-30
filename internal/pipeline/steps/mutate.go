@@ -9,13 +9,14 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"go.yaml.in/yaml/v3"
 )
 
 type MutateStep struct {
-	Name        string   `yaml:"name,omitempty"`
-	TriggerWhen []string `yaml:"triggerWhen,omitempty"`
-	Changes     []Change `yaml:"changes"`
+	Name        string          `yaml:"name,omitempty"`
+	TriggerWhen []triggers.Kind `yaml:"triggerWhen,omitempty"`
+	Changes     []Change        `yaml:"changes"`
 }
 
 type Change struct {
@@ -28,7 +29,7 @@ func (*MutateStep) Type() string {
 	return MutateType
 }
 
-func (ms *MutateStep) TriggerKinds() []string {
+func (ms *MutateStep) TriggerKinds() []triggers.Kind {
 	return ms.TriggerWhen
 }
 

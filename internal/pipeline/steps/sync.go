@@ -9,6 +9,7 @@ import (
 	"path"
 	"path/filepath"
 
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/target"
 	"github.com/pkg/sftp"
 )
@@ -16,10 +17,10 @@ import (
 // ExecSteps are only valid for target type server
 
 type SyncStep struct {
-	Name        string       `yaml:"name,omitempty"`
-	TriggerWhen []string     `yaml:"triggerWhen,omitempty"`
-	TargetName  string       `yaml:"targetName"` // [TODO]: change this to pointer if needed
-	Files       []FileUpdate `yaml:"files"`
+	Name        string          `yaml:"name,omitempty"`
+	TriggerWhen []triggers.Kind `yaml:"triggerWhen,omitempty"`
+	TargetName  string          `yaml:"targetName"` // [TODO]: change this to pointer if needed
+	Files       []FileUpdate    `yaml:"files"`
 }
 
 type FileUpdate struct {
@@ -31,7 +32,7 @@ func (*SyncStep) Type() string {
 	return SyncType
 }
 
-func (ss *SyncStep) TriggerKinds() []string {
+func (ss *SyncStep) TriggerKinds() []triggers.Kind {
 	return ss.TriggerWhen
 }
 

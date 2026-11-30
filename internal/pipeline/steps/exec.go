@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/target"
 	"golang.org/x/crypto/ssh"
 )
@@ -15,17 +16,17 @@ import (
 const delimiter = "SHOGUN_CMD_DELIMITER"
 
 type ExecStep struct {
-	Name        string   `yaml:"name,omitempty"`
-	TriggerWhen []string `yaml:"triggerWhen,omitempty"`
-	TargetName  string   `yaml:"targetName"` // [TODO]: change this to pointer if needed
-	Commands    []string `yaml:"commands"`
+	Name        string          `yaml:"name,omitempty"`
+	TriggerWhen []triggers.Kind `yaml:"triggerWhen,omitempty"`
+	TargetName  string          `yaml:"targetName"` // [TODO]: change this to pointer if needed
+	Commands    []string        `yaml:"commands"`
 }
 
 func (*ExecStep) Type() string {
 	return ExecType
 }
 
-func (es *ExecStep) TriggerKinds() []string {
+func (es *ExecStep) TriggerKinds() []triggers.Kind {
 	return es.TriggerWhen
 }
 

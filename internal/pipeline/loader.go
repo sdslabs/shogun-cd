@@ -1,9 +1,8 @@
 package pipeline
 
 import (
-	"strings"
-
 	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -48,9 +47,9 @@ func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 		p.logger.LogNewError("pipeline must have at least one trigger defined")
 		return false
 	}
-	seenPipelineTriggers := make(map[string]struct{}, len(pipeline.Spec.Triggers))
+	seenPipelineTriggers := make(map[triggers.Kind]struct{}, len(pipeline.Spec.Triggers))
 	for _, trigger := range pipeline.Spec.Triggers {
-		if !IsValidTriggerKind(trigger.Type) {
+		if !triggers.IsValid(trigger.Type) {
 			p.logger.LogNewError("invalid trigger type: %s", trigger.Type)
 			return false
 		}
@@ -60,7 +59,7 @@ func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 		}
 		seenPipelineTriggers[trigger.Type] = struct{}{}
 
-		if trigger.Type == string(GitChangesTriggerKind) {
+		if trigger.Type == triggers.GitChanges {
 			if len(trigger.Paths) == 0 {
 				p.logger.LogNewError("git_changes trigger must specify atleast one path")
 				return false

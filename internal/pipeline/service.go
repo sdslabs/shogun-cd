@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/kunalvirwal/shogun-cd/internal/git"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/secrets"
 	"github.com/kunalvirwal/shogun-cd/internal/store"
 	"github.com/kunalvirwal/shogun-cd/internal/target"
@@ -14,9 +15,9 @@ type PipelineService interface {
 	// Loads a pipeline from the specified yaml file path
 	LoadPipeline(f []byte) *Pipeline
 	// Creates a persistent pipeline run before its execution starts.
-	CreatePipelineRun(ctx context.Context, pipelineName string, trigger TriggerKind) (uint, error)
+	CreatePipelineRun(ctx context.Context, pipelineName string, trigger triggers.Kind) (uint, error)
 	// Executes the given pipeline with the specified trigger
-	ExecutePipeline(runID uint, pipeline *Pipeline, trigger TriggerKind, targets map[string]*target.Target, variables map[string]string) bool
+	ExecutePipeline(runID uint, pipeline *Pipeline, trigger triggers.Kind, targets map[string]*target.Target, variables map[string]string) bool
 }
 
 type Service struct {

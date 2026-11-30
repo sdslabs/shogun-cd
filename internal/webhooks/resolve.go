@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 )
 
 // fetches webhook info, verifies payload, and runs the pipeline
@@ -44,7 +44,7 @@ func (s *Service) Resolve(ctx context.Context, slug string, headers http.Header,
 
 	p := hook.Pipeline
 	s.logger.LogInfo("Webhook triggers pipeline : %v", p)
-	if _, err := s.orchestrator.RunPipeline(ctx, p, pipeline.WebhookTriggerKind, vals); err != nil {
+	if _, err := s.orchestrator.RunPipeline(ctx, p, triggers.Webhook, vals); err != nil {
 		s.logger.LogError(err)
 		return nil, err
 	}

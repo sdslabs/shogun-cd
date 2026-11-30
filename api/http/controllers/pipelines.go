@@ -9,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/kunalvirwal/shogun-cd/api/dto"
 	"github.com/kunalvirwal/shogun-cd/internal/orchestrator"
-	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/store"
 )
 
@@ -28,7 +28,7 @@ func (h *Handler) StartPipelineRun(c *gin.Context) {
 	}
 
 	pipelineName := c.Param("pipeline")
-	runID, err := h.orch.RunPipeline(c.Request.Context(), pipelineName, pipeline.UITriggerKind, req.Values)
+	runID, err := h.orch.RunPipeline(c.Request.Context(), pipelineName, triggers.UITrigger, req.Values)
 	if err != nil {
 		switch {
 		case errors.Is(err, orchestrator.ErrPipelineNotFound):
