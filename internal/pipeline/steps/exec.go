@@ -2,6 +2,7 @@ package pipelineSteps
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -30,6 +31,29 @@ func (es *ExecStep) TriggerKinds() []string {
 
 func (es *ExecStep) TargetInstance() string {
 	return es.TargetName
+}
+
+func (es *ExecStep) Validate() error {
+	seenTriggers := make(map[triggers.Kind]struct{}, len(es.TriggerWhen))
+	for _, trigger := range es.TriggerWhen {
+		if !triggers.IsValid(trigger) {
+			return fmt.Errorf("invalid triggerWhen value: %s", trigger)
+		}
+		if _, exists := seenTriggers[trigger]; exists {
+			return fmt.Errorf("duplicate triggerWhen value: %s", trigger)
+		}
+		seenTriggers[trigger] = struct{}{}
+	}
+
+	if es.TargetName == "" {
+		return errors.New("exec target cannot be empty")
+	}
+
+	if len(es.Commands) == 0 {
+		return errors.New("exec commands cannot be empty")
+	}
+
+	return nil
 }
 
 func (es *ExecStep) Execute(ctx context.Context, deps *StepDeps) (string, error) {

@@ -2,6 +2,7 @@ package pipelineSteps
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -29,6 +30,33 @@ func (*MutateStep) Type() string {
 
 func (ms *MutateStep) TriggerKinds() []string {
 	return ms.TriggerWhen
+}
+
+func (ms *MutateStep) Validate() error {
+	seenTriggers := make(map[triggers.Kind]struct{}, len(ms.TriggerWhen))
+	for _, trigger := range ms.TriggerWhen {
+		if !triggers.IsValid(trigger) {
+			return fmt.Errorf("invalid triggerWhen value: %s", trigger)
+		}
+		if _, exists := seenTriggers[trigger]; exists {
+			return fmt.Errorf("duplicate triggerWhen value: %s", trigger)
+		}
+		seenTriggers[trigger] = struct{}{}
+	}
+
+	for _, change := range ms.Changes {
+		if change.File == "" {
+			return errors.New("mutate file cannot be empty")
+		}
+		if !strings.HasSuffix(change.File, ".yaml") && !strings.HasSuffix(change.File, ".yml") {
+			return errors.New("mutate file must have .yaml or .yml extension")
+		}
+		if change.UpdateField == "" {
+			return errors.New("mutate updateField cannot be empty")
+		}
+	}
+
+	return nil
 }
 
 // Only POSIX compliant

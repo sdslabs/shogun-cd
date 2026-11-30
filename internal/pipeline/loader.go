@@ -78,66 +78,16 @@ func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 		}
 
 		switch sw.Step.Type() {
-		case pipelineSteps.MutateType:
-			step := sw.Step.(*pipelineSteps.MutateStep)
-			if !p.validTriggers(pipeline, step.TriggerWhen, i) {
-				return false
-			}
-			for _, change := range step.Changes {
-				if change.File == "" {
-					p.logger.LogNewError("step %d mutate file cannot be empty", i+1)
-					return false
-				}
-				if !strings.HasSuffix(change.File, ".yaml") && !strings.HasSuffix(change.File, ".yml") {
-					p.logger.LogNewError("step %d mutate file must have .yaml or .yml extension", i+1)
-					return false
-				}
-				if change.UpdateField == "" {
-					p.logger.LogNewError("step %d mutate updateField cannot be empty", i+1)
-					return false
-				}
-			}
-
-		case pipelineSteps.SyncType:
-			step := sw.Step.(*pipelineSteps.SyncStep)
-			if !p.validTriggers(pipeline, step.TriggerWhen, i) {
-				return false
-			}
-			if step.TargetName == "" {
-				p.logger.LogNewError("step %d exec target cannot be empty", i+1)
+		case pipelineSteps.MutateType, pipelineSteps.SyncType, pipelineSteps.ExecType, pipelineSteps.ApplyType:
+			err := sw.Step.Validate()
+			if err != nil {
+				p.logger.LogNewError("step %d %s", i+1, err.Error())
 				return false
 			}
 
-		case pipelineSteps.ExecType:
-			step := sw.Step.(*pipelineSteps.ExecStep)
-			if !p.validTriggers(pipeline, step.TriggerWhen, i) {
-				return false
-			}
-			if step.TargetName == "" {
-				p.logger.LogNewError("step %d exec target cannot be empty", i+1)
-				return false
-			}
-			if len(step.Commands) == 0 {
-				p.logger.LogNewError("step %d exec commands cannot be empty", i+1)
-				return false
-			}
-
-		case pipelineSteps.ApplyType:
-			step := sw.Step.(*pipelineSteps.ApplyStep)
-			if !p.validTriggers(pipeline, step.TriggerWhen, i) {
-				return false
-			}
-			if step.TargetName == "" {
-				p.logger.LogNewError("step %d exec target cannot be empty", i+1)
-				return false
-			}
-			if len(step.Files) == 0 {
-				p.logger.LogNewError("step %d apply files cannot be empty", i+1)
-				return false
-			}
-			for j, file := range step.Files {
-				if !strings.HasSuffix(file, ".yaml") && !strings.HasSuffix(file, ".yml") && !strings.HasSuffix(file, ".json") {
-					p.logger.LogNewError("step %d apply has a file with invalid extension at index %d", i+1, j)
+			for _, trigger := range sw.Step.TriggerKinds() {
+				if !pipeline.SupportsTrigger(trigger) {
+					p.logger.LogNewError("step %d references trigger %s which is not declared by the pipeline", i+1, trigger)
 					return false
 				}
 			}
@@ -147,26 +97,6 @@ func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 			return false
 		}
 
-	}
-	return true
-}
-
-func (p *Service) validTriggers(pipeline *Pipeline, triggers []string, i int) bool {
-	seenTriggers := make(map[string]struct{}, len(triggers))
-	for _, trigger := range triggers {
-		if !IsValidTriggerKind(trigger) {
-			p.logger.LogNewError("step %d has invalid triggerWhen value: %s", i+1, trigger)
-			return false
-		}
-		if _, exists := seenTriggers[trigger]; exists {
-			p.logger.LogNewError("step %d has duplicate triggerWhen value: %s", i+1, trigger)
-			return false
-		}
-		if !pipeline.SupportsTrigger(TriggerKind(trigger)) {
-			p.logger.LogNewError("step %d references trigger %s which is not declared by the pipeline", i+1, trigger)
-			return false
-		}
-		seenTriggers[trigger] = struct{}{}
 	}
 
 	return true

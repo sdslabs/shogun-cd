@@ -2,6 +2,8 @@ package pipelineSteps
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path"
@@ -35,6 +37,26 @@ func (ss *SyncStep) TriggerKinds() []string {
 
 func (ss *SyncStep) TargetInstance() string {
 	return ss.TargetName
+}
+
+func (ss *SyncStep) Validate() error {
+	seenTriggers := make(map[triggers.Kind]struct{}, len(ss.TriggerWhen))
+	for _, trigger := range ss.TriggerWhen {
+		if !triggers.IsValid(trigger) {
+			return fmt.Errorf("invalid triggerWhen value: %s", trigger)
+		}
+		if _, exists := seenTriggers[trigger]; exists {
+			return fmt.Errorf("duplicate triggerWhen value: %s", trigger)
+		}
+		seenTriggers[trigger] = struct{}{}
+	}
+
+	if ss.TargetName == "" {
+		return errors.New("sync target cannot be empty")
+	}
+
+	return nil
+
 }
 
 func (ss *SyncStep) Execute(ctx context.Context, deps *StepDeps) (string, error) {

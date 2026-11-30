@@ -25,6 +25,8 @@ type Step interface {
 	TriggerKinds() []string
 	// Runs the step execution logic
 	Execute(ctx context.Context, deps *StepDeps) (string, error)
+	// Retruns if the current config for the step is valid or not
+	Validate() error
 }
 
 func ShouldRunForTrigger(step Step, trigger string) bool {
