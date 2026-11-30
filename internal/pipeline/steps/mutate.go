@@ -12,13 +12,13 @@ import (
 )
 
 type MutateStep struct {
-	TriggerWhen []string `yaml:"trigger_when,omitempty"`
+	TriggerWhen []string `yaml:"triggerWhen,omitempty"`
 	Changes     []Change `yaml:"changes"`
 }
 
 type Change struct {
 	File        string `yaml:"file"`
-	UpdateField string `yaml:"update_field"`
+	UpdateField string `yaml:"updateField"`
 	Value       string `yaml:"value"`
 }
 

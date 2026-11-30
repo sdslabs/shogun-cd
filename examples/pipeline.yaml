@@ -6,20 +6,20 @@ metadata:
     enabled: true
 spec:
     triggers:
-        - type: "ci_webhook"
-        - type: "ui_trigger"
-        - type: "git_changes"
+        - type: Webhook
+        - type: UITrigger
+        - type: GitChanges
           paths: ["services/api/**"]
 
     steps:
         # mutates the field and make a commit
         - mutate:
-              trigger_when:  # if not mentioned then all triggers will be considered
-                  - ci_webhook
-                  - ui_trigger
+              triggerWhen:  # if not mentioned then all triggers will be considered
+                  - Webhook
+                  - UITrigger
               changes:
                 - file: services/api/compose.yml
-                  update_field: services.api.image
+                  updateField: services.api.image
                   value: "{{IMAGE}}" # from webhook
 
         # replaces the old instance of a file or dir with the new one on Github

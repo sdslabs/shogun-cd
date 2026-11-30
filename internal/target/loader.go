@@ -47,7 +47,7 @@ func validateTarget(logger utils.Logger, target *Target) bool {
 		return false
 	}
 	if target.Spec.Host == "" || target.Spec.User == "" || target.Spec.AccessSecret == "" {
-		logger.LogNewError("host, user, and access-key-secret must be provided")
+		logger.LogNewError("host, user, and accessKeySecret must be provided")
 		return false
 	}
 	if target.Spec.Port <= 0 || target.Spec.Port > 65535 {

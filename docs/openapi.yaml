@@ -964,7 +964,7 @@ components:
         type:
           type: string
           enum: [mutate, sync, exec, apply]
-        trigger_when:
+        triggerWhen:
           type: array
           items:
             type: string
@@ -979,7 +979,7 @@ components:
       description: Unresolved, read-only values from the step manifest. Placeholders are returned without resolving webhook values or secrets.
       additionalProperties: true
       properties:
-        trigger_when:
+        triggerWhen:
           type: array
           items:
             type: string
@@ -1013,12 +1013,12 @@ components:
 
     PipelineMutateStepDTO:
       type: object
-      description: Dedicated object because each mutate entry contains file, update_field, and value fields.
-      required: [file, update_field, value]
+      description: Dedicated object because each mutate entry contains file, updateField, and value fields.
+      required: [file, updateField, value]
       properties:
         file:
           type: string
-        update_field:
+        updateField:
           type: string
         value:
           type: string
@@ -1097,7 +1097,7 @@ components:
           type: integer
         access_secret:
           type: string
-          description: Name of the secret referenced by the target's access-key-secret field. The secret value is never returned.
+          description: Name of the secret referenced by the target's accessKeySecret field. The secret value is never returned.
 
     TargetListResponse:
       type: object

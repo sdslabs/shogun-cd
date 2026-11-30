@@ -40,7 +40,7 @@ type Spec struct {
 	Host         string `yaml:"host"`
 	User         string `yaml:"user"`
 	Port         int    `yaml:"port"`
-	AccessSecret string `yaml:"access-key-secret"`
+	AccessSecret string `yaml:"accessKeySecret"`
 }
 
 func NewTargetService(logger utils.Logger, gitService git.GitService) TargetService {

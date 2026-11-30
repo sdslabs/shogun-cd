@@ -14,7 +14,7 @@ import (
 const delimiter = "SHOGUN_CMD_DELIMITER"
 
 type ExecStep struct {
-	TriggerWhen []string `yaml:"trigger_when,omitempty"`
+	TriggerWhen []string `yaml:"triggerWhen,omitempty"`
 	Target      string   `yaml:"target"` // [TODO]: change this to pointer if needed
 	Commands    []string `yaml:"commands"`
 }

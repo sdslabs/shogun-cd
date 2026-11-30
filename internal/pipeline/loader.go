@@ -93,7 +93,7 @@ func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 					return false
 				}
 				if change.UpdateField == "" {
-					p.logger.LogNewError("step %d mutate update_field cannot be empty", i+1)
+					p.logger.LogNewError("step %d mutate updateField cannot be empty", i+1)
 					return false
 				}
 			}
@@ -155,11 +155,11 @@ func (p *Service) validTriggers(pipeline *Pipeline, triggers []string, i int) bo
 	seenTriggers := make(map[string]struct{}, len(triggers))
 	for _, trigger := range triggers {
 		if !IsValidTriggerKind(trigger) {
-			p.logger.LogNewError("step %d has invalid trigger_when value: %s", i+1, trigger)
+			p.logger.LogNewError("step %d has invalid triggerWhen value: %s", i+1, trigger)
 			return false
 		}
 		if _, exists := seenTriggers[trigger]; exists {
-			p.logger.LogNewError("step %d has duplicate trigger_when value: %s", i+1, trigger)
+			p.logger.LogNewError("step %d has duplicate triggerWhen value: %s", i+1, trigger)
 			return false
 		}
 		if !pipeline.SupportsTrigger(TriggerKind(trigger)) {

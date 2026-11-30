@@ -91,7 +91,7 @@ func (h *Handler) ListAllPipelines(c *gin.Context) {
 func pipelineStepDefinition(step pipelineSteps.Step) map[string]any {
 	config := make(map[string]any)
 	if triggerKinds := step.TriggerKinds(); len(triggerKinds) > 0 {
-		config["trigger_when"] = append([]string(nil), triggerKinds...)
+		config["triggerWhen"] = append([]string(nil), triggerKinds...)
 	}
 
 	switch typed := step.(type) {

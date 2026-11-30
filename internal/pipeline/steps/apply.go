@@ -3,7 +3,7 @@ package pipelineSteps
 import "context"
 
 type ApplyStep struct {
-	TriggerWhen []string `yaml:"trigger_when,omitempty"`
+	TriggerWhen []string `yaml:"triggerWhen,omitempty"`
 	Target      string   `yaml:"target"` // [TODO]: change this to pointer if needed
 	Files       []string `yaml:"files"`
 }

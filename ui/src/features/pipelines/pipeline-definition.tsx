@@ -4,7 +4,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { PipelineStepSummary } from "@/lib/api/types"
 import { cn, titleCase } from "@/lib/utils"
 
-const fieldOrder = ["trigger_when", "target", "files", "commands", "changes"]
+const fieldOrder = ["triggerWhen", "target", "files", "commands", "changes"]
 
 export function PipelineDefinition({ steps, open, selectedStep, onOpenChange }: { steps: PipelineStepSummary[]; open: boolean; selectedStep: number; onOpenChange: (open: boolean) => void }) {
   const selected = steps.find((step) => step.index === selectedStep) ?? steps[0]

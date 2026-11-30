@@ -132,7 +132,7 @@ func TestPipelineStepDefinitionIncludesAllManifestFields(t *testing.T) {
 					Value:       "{{IMAGE}}",
 				}},
 			},
-			want: `{"changes":[{"file":"services/api/compose.yaml","update_field":"services.api.image","value":"{{IMAGE}}"}],"trigger_when":["ci_webhook"]}`,
+			want: `{"changes":[{"file":"services/api/compose.yaml","updateField":"services.api.image","value":"{{IMAGE}}"}],"triggerWhen":["ci_webhook"]}`,
 		},
 		{
 			name: "sync",
@@ -141,7 +141,7 @@ func TestPipelineStepDefinitionIncludesAllManifestFields(t *testing.T) {
 				Target:      "production",
 				Files:       []pipelineSteps.FileUpdate{{Src: "compose.yaml", Dst: "~/compose.yaml"}},
 			},
-			want: `{"files":[{"src":"compose.yaml","dst":"~/compose.yaml"}],"target":"production","trigger_when":["git_changes"]}`,
+			want: `{"files":[{"src":"compose.yaml","dst":"~/compose.yaml"}],"target":"production","triggerWhen":["git_changes"]}`,
 		},
 		{
 			name: "exec",
@@ -150,7 +150,7 @@ func TestPipelineStepDefinitionIncludesAllManifestFields(t *testing.T) {
 				Target:      "production",
 				Commands:    []string{"docker compose pull", "docker compose up -d"},
 			},
-			want: `{"commands":["docker compose pull","docker compose up -d"],"target":"production","trigger_when":["ci_webhook"]}`,
+			want: `{"commands":["docker compose pull","docker compose up -d"],"target":"production","triggerWhen":["ci_webhook"]}`,
 		},
 		{
 			name: "apply",
@@ -159,7 +159,7 @@ func TestPipelineStepDefinitionIncludesAllManifestFields(t *testing.T) {
 				Target:      "cluster",
 				Files:       []string{"deployment.yaml", "service.yaml"},
 			},
-			want: `{"files":["deployment.yaml","service.yaml"],"target":"cluster","trigger_when":["git_changes"]}`,
+			want: `{"files":["deployment.yaml","service.yaml"],"target":"cluster","triggerWhen":["git_changes"]}`,
 		},
 	}
 

@@ -10,7 +10,7 @@ type PipelineTrigger struct {
 type PipelineStepSummary struct {
 	Index       int            `json:"index"`
 	Type        string         `json:"type"`
-	TriggerWhen []string       `json:"trigger_when,omitempty"`
+	TriggerWhen []string       `json:"triggerWhen,omitempty"`
 	Target      string         `json:"target,omitempty"`
 	Config      map[string]any `json:"config"`
 }
@@ -26,7 +26,7 @@ type PipelineSyncStepDTO struct {
 // named fields, so it requires a stable JSON object for the frontend.
 type PipelineMutateStepDTO struct {
 	File        string `json:"file"`
-	UpdateField string `json:"update_field"`
+	UpdateField string `json:"updateField"`
 	Value       string `json:"value"`
 }
 
