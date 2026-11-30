@@ -25,8 +25,9 @@ func TestListAllPipelinesIncludesLatestRunSummary(t *testing.T) {
 	succeeded := true
 
 	orch := &systemTestOrchestrator{pipelines: []*pipeline.Pipeline{{
-		Metadata: pipeline.Metadata{Name: "deploy-api", Enabled: true},
+		Metadata: pipeline.Metadata{Name: "deploy-api"},
 		Spec: pipeline.Spec{
+			Enabled: true,
 			Triggers: []pipeline.Trigger{{Type: string(pipeline.WebhookTriggerKind)}},
 			Steps:    []pipelineSteps.StepWrapper{{Step: &pipelineSteps.ExecStep{TargetName: "{{TARGET}}"}}},
 		},

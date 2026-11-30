@@ -3,8 +3,8 @@ apiVersion: shogun.dev/v1
 kind: Pipeline
 metadata:
     name: deploy-api
-    enabled: true
 spec:
+    enabled: true
     triggers:
         - type: Webhook
         - type: UITrigger

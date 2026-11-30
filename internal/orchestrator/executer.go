@@ -20,7 +20,7 @@ func (o *orchestrator) RunPipeline(ctx context.Context, pipelineName string, tri
 		o.logger.Log("Pipeline not found: " + pipelineName)
 		return 0, fmt.Errorf("%w: %s", ErrPipelineNotFound, pipelineName)
 	}
-	if !pipelineInstance.Metadata.Enabled {
+	if !pipelineInstance.Spec.Enabled {
 		return 0, fmt.Errorf("%w: %s", ErrPipelineDisabled, pipelineName)
 	}
 	if !pipelineInstance.SupportsTrigger(triggerKind) {

@@ -20,7 +20,7 @@ func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger Trigge
 	}()
 
 	// Keep a defensive enabled check even though the orchestrator validates before creating a run.
-	if !pipeline.Metadata.Enabled {
+	if !pipeline.Spec.Enabled {
 		p.logger.LogInfo("Pipeline %s is disabled; skipping execution", pipeline.Metadata.Name)
 		return false
 	}

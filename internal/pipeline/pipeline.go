@@ -30,10 +30,10 @@ type Pipeline struct {
 
 type Metadata struct {
 	Name    string `yaml:"name"`
-	Enabled bool   `yaml:"enabled"`
 }
 
 type Spec struct {
+	Enabled bool   `yaml:"enabled"`
 	Triggers []Trigger                   `yaml:"triggers"`
 	Steps    []pipelineSteps.StepWrapper `yaml:"steps"`
 }

@@ -63,7 +63,7 @@ func (h *Handler) ListAllPipelines(c *gin.Context) {
 
 		summary := dto.PipelineSummary{
 			Name:     resource.Metadata.Name,
-			Enabled:  resource.Metadata.Enabled,
+			Enabled:  resource.Spec.Enabled,
 			Triggers: triggers,
 			Steps:    steps,
 		}
