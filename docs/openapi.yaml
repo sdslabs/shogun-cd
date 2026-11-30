@@ -607,7 +607,7 @@ paths:
     post:
       tags: [admin/pipeline]
       summary: Start a UI Pipeline Run
-      description: Start an enabled pipeline that declares the `ui_trigger` trigger. The request requires an administrator JWT.
+      description: Start an enabled pipeline that declares the `UITrigger` trigger. The request requires an administrator JWT.
       security:
         - BearerAuth: []
       parameters:
@@ -654,7 +654,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: Pipeline is disabled or does not declare ui_trigger
+          description: Pipeline is disabled or does not declare UITrigger
           content:
             application/json:
               schema:
@@ -948,7 +948,7 @@ components:
       properties:
         type:
           type: string
-          enum: [ci_webhook, git_changes, ui_trigger]
+          enum: [Webhook, GitChanges, UITrigger]
         paths:
           type: array
           items:
@@ -968,7 +968,7 @@ components:
           type: array
           items:
             type: string
-            enum: [ci_webhook, git_changes, ui_trigger]
+            enum: [Webhook, GitChanges, UITrigger]
         target:
           type: string
         config:
@@ -983,7 +983,7 @@ components:
           type: array
           items:
             type: string
-            enum: [ci_webhook, git_changes, ui_trigger]
+            enum: [Webhook, GitChanges, UITrigger]
         target:
           type: string
         files:
