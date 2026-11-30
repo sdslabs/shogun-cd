@@ -6,6 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/kunalvirwal/shogun-cd/internal/function"
 	"github.com/kunalvirwal/shogun-cd/internal/git"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
@@ -44,6 +45,7 @@ type Orchestrator interface {
 
 type PipelineMap map[string]*pipeline.Pipeline
 type TargetMap map[string]*target.Target
+type FunctionMap map[string]*function.Function
 
 type orchestrator struct {
 	logger          utils.Logger
@@ -53,6 +55,7 @@ type orchestrator struct {
 
 	Pipelines atomic.Pointer[PipelineMap]
 	Targets   atomic.Pointer[TargetMap]
+	Functions atomic.Pointer[FunctionMap]
 	// RWMutex to synchronize pipeline runs with Indexer and Pull operation
 	mu sync.RWMutex
 }

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kunalvirwal/shogun-cd/internal/function"
 	"github.com/kunalvirwal/shogun-cd/internal/manifest"
 	"go.yaml.in/yaml/v3"
 )
@@ -33,6 +34,7 @@ func (o *orchestrator) RunIndexer() {
 
 	pm := make(PipelineMap)
 	tm := make(TargetMap)
+	fm := make(FunctionMap)
 
 	root := o.gitService.GetRepoRoot()
 
@@ -81,6 +83,20 @@ func (o *orchestrator) RunIndexer() {
 			} else {
 				return fmt.Errorf("Invalid target definition %s", path)
 			}
+
+		case manifest.Function:
+			fn := function.LoadFunction(f, o.logger)
+
+			if fn != nil {
+				// Functions are uniquely identified by their lowercase names and no duplicates allowed
+				name := strings.ToLower(fn.Metadata.Name)
+				if _, exists := fm[name]; exists {
+					return fmt.Errorf("duplicate function name %q", name)
+				}
+				fm[name] = fn
+			} else {
+				return fmt.Errorf("Invalid function definition %s", path)
+			}
 		}
 
 		return nil
@@ -97,8 +113,9 @@ func (o *orchestrator) RunIndexer() {
 	// Now I need to just atomically swap the pointers
 	o.Pipelines.Store(&pm)
 	o.Targets.Store(&tm)
+	o.Functions.Store(&fm)
 
-	o.logger.LogInfo("Indexing completed. Pipelines: %d, Targets: %d", len(pm), len(tm))
+	o.logger.LogInfo("Indexing completed. Pipelines: %d, Targets: %d, Functions: %d", len(pm), len(tm), len(fm))
 
 }
 
