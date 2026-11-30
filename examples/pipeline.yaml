@@ -24,14 +24,15 @@ spec:
 
         # replaces the old instance of a file or dir with the new one on Github
         - sync:
-              target: prod1
+              targetName: prod1
               files:
                   - dst: "~/api/docker-compose.yaml" # on server
                     source: "services/api/compose.yml" # in repo
 
         # execs the commands on the server
         - exec:
-              target: prod1
+              name: up-api-container # optional name parameter for steps
+              targetName: prod1
               commands:
                   - "cd ~/api/"
                   - "docker compose up -d"

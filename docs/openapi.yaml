@@ -979,6 +979,8 @@ components:
       description: Unresolved, read-only values from the step manifest. Placeholders are returned without resolving webhook values or secrets.
       additionalProperties: true
       properties:
+        name:
+          type: string
         triggerWhen:
           type: array
           items:

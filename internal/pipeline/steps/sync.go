@@ -14,6 +14,7 @@ import (
 // ExecSteps are only valid for target type server
 
 type SyncStep struct {
+	Name        string       `yaml:"name,omitempty"`
 	TriggerWhen []string     `yaml:"triggerWhen,omitempty"`
 	TargetName  string       `yaml:"targetName"` // [TODO]: change this to pointer if needed
 	Files       []FileUpdate `yaml:"files"`

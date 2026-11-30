@@ -12,6 +12,7 @@ import (
 )
 
 type MutateStep struct {
+	Name        string   `yaml:"name,omitempty"`
 	TriggerWhen []string `yaml:"triggerWhen,omitempty"`
 	Changes     []Change `yaml:"changes"`
 }
