@@ -1,21 +1,16 @@
 package pipeline
 
 import (
+	"github.com/kunalvirwal/shogun-cd/internal/manifest"
 	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 )
 
-type Kind string
-
-const (
-	PipelineKind Kind = "Pipeline"
-)
-
 type Pipeline struct {
-	ApiVersion string   `yaml:"apiVersion"`
-	Kind       Kind     `yaml:"kind"`
-	Metadata   Metadata `yaml:"metadata"`
-	Spec       Spec     `yaml:"spec"`
+	APIVersion string        `yaml:"apiVersion"`
+	Kind       manifest.Kind `yaml:"kind"`
+	Metadata   Metadata      `yaml:"metadata"`
+	Spec       Spec          `yaml:"spec"`
 }
 
 type Metadata struct {

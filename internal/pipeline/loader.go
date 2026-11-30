@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"github.com/kunalvirwal/shogun-cd/internal/manifest"
 	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"go.yaml.in/yaml/v3"
@@ -30,11 +31,11 @@ func (p *Service) LoadPipeline(f []byte) *Pipeline {
 
 func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 	// [TODO]: Implement validation logic
-	if pipeline.ApiVersion != "shogun.dev/v1" {
-		p.logger.LogNewError("invalid apiVersion: %s", pipeline.ApiVersion)
+	if pipeline.APIVersion != manifest.APIVersion {
+		p.logger.LogNewError("invalid apiVersion: %s", pipeline.APIVersion)
 		return false
 	}
-	if pipeline.Kind != PipelineKind {
+	if pipeline.Kind != manifest.Pipeline {
 		p.logger.LogNewError("invalid kind: %s", pipeline.Kind)
 		return false
 	}

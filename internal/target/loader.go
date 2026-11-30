@@ -3,6 +3,7 @@ package target
 import (
 	"strings"
 
+	"github.com/kunalvirwal/shogun-cd/internal/manifest"
 	"github.com/kunalvirwal/shogun-cd/internal/utils"
 	"go.yaml.in/yaml/v3"
 )
@@ -34,11 +35,11 @@ func (s *Service) LoadTarget(f []byte) *Target {
 }
 
 func validateTarget(logger utils.Logger, target *Target) bool {
-	if target.ApiVersion != "shogun.dev/v1" {
-		logger.LogNewError("invalid apiVersion: %s", target.ApiVersion)
+	if target.APIVersion != manifest.APIVersion {
+		logger.LogNewError("invalid apiVersion: %s", target.APIVersion)
 		return false
 	}
-	if target.Kind != TargetKind {
+	if target.Kind != manifest.Target {
 		logger.LogNewError("invalid kind: %s", target.Kind)
 		return false
 	}

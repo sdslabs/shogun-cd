@@ -7,12 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kunalvirwal/shogun-cd/internal/manifest"
 	"go.yaml.in/yaml/v3"
 )
 
 type Meta struct {
-	APIVersion string `yaml:"apiVersion"`
-	Kind       string `yaml:"kind"`
+	APIVersion string        `yaml:"apiVersion"`
+	Kind       manifest.Kind `yaml:"kind"`
 }
 
 // RunIndexer runs the indexing process for pipelines and targets and stores them in the orchestrator's atomic maps
@@ -49,13 +50,13 @@ func (o *orchestrator) RunIndexer() {
 			return nil // ignore invalid yamls
 		}
 
-		if m.APIVersion != "shogun.dev/v1" {
+		if m.APIVersion != manifest.APIVersion {
 			o.logger.Log("Ignoring file %s", path)
 			return nil // ignore non-shogun yamls
 		}
 
 		switch m.Kind {
-		case "Pipeline":
+		case manifest.Pipeline:
 			p := o.pipelineService.LoadPipeline(f)
 			if p != nil {
 				// Pipelines are uniquely identified by their lowercase names and no duplicates allowed
@@ -68,7 +69,7 @@ func (o *orchestrator) RunIndexer() {
 				return fmt.Errorf("Invalid pipeline definition %s", path)
 			}
 
-		case "Target":
+		case manifest.Target:
 			t := o.targetService.LoadTarget(f)
 			if t != nil {
 				// Targets are uniquely identified by their lowercase names and no duplicates allowed

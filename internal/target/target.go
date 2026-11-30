@@ -2,12 +2,9 @@ package target
 
 import (
 	"github.com/kunalvirwal/shogun-cd/internal/git"
+	"github.com/kunalvirwal/shogun-cd/internal/manifest"
 	"github.com/kunalvirwal/shogun-cd/internal/utils"
 )
-
-type Kind string
-
-const TargetKind Kind = "Target"
 
 const (
 	ServerType  = "server"
@@ -25,10 +22,10 @@ type Service struct {
 }
 
 type Target struct {
-	ApiVersion string   `yaml:"apiVersion"`
-	Kind       Kind     `yaml:"kind"`
-	Metadata   Metadata `yaml:"metadata"`
-	Spec       Spec     `yaml:"spec"`
+	APIVersion string        `yaml:"apiVersion"`
+	Kind       manifest.Kind `yaml:"kind"`
+	Metadata   Metadata      `yaml:"metadata"`
+	Spec       Spec          `yaml:"spec"`
 }
 
 type Metadata struct {
