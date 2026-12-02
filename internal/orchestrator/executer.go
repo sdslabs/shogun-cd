@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 )
 
@@ -36,8 +37,13 @@ func (o *orchestrator) RunPipeline(ctx context.Context, pipelineName string, tri
 		o.mu.RLock()
 		defer o.mu.RUnlock()
 
+		// Converting the type from functions.Function to pipelineSteps.Function
+		fm := o.Functions.Load()
+		fns := make(map[string]pipelineSteps.Function, len(*fm))
+		for k, v := range *fm { fns[k] = v }
+
 		targets := o.Targets.Load()
-		success := o.pipelineService.ExecutePipeline(runID, pipelineInstance, triggerKind, *targets, triggerValues)
+		success := o.pipelineService.ExecutePipeline(runID, pipelineInstance, triggerKind, *targets, fns, triggerValues)
 
 		if !success {
 			o.logger.Log("Pipeline execution failed: " + pipelineName)

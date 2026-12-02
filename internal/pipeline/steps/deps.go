@@ -59,6 +59,7 @@ type StepDeps struct {
 	GitService    git.GitService
 	SecretService secrets.SecretService
 	Targets       map[string]*target.Target
+	Functions     map[string]Function
 	TriggerValues map[string]string
 	RunParameters map[string]string
 	SSHManager    sshclient.SSHManager

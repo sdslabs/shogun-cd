@@ -12,7 +12,7 @@ import (
 	"github.com/kunalvirwal/shogun-cd/internal/target"
 )
 
-func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger triggers.Kind, targets map[string]*target.Target, triggerValues map[string]string) (success bool) {
+func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger triggers.Kind, targets map[string]*target.Target, functions map[string]pipelineSteps.Function, triggerValues map[string]string) (success bool) {
 	ctx := context.Background()
 	defer func() {
 		if err := p.finishPipelineRun(ctx, runID, success); err != nil {
@@ -47,6 +47,7 @@ func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger trigge
 		GitService:    p.gitService,
 		SecretService: p.secretService,
 		Targets:       targets,
+		Functions:     functions,
 		TriggerValues: triggerValues,
 		RunParameters: runParameters,
 		SSHManager:    sshclient.NewSSHManager(),
