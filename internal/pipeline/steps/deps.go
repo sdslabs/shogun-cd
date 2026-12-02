@@ -60,6 +60,7 @@ type StepDeps struct {
 	SecretService secrets.SecretService
 	Targets       map[string]*target.Target
 	Functions     map[string]Function
+	Params        map[string]string
 	TriggerValues map[string]string
 	RunParameters map[string]string
 	SSHManager    sshclient.SSHManager
@@ -69,6 +70,7 @@ func (deps *StepDeps) ResolveString(ctx context.Context, input string) (string, 
 	sources := []valueSource{
 		mapSource("run", deps.RunParameters),
 		mapSource("payload", deps.TriggerValues),
+		mapSource("params", deps.Params),
 		secretSource(deps.SecretService),
 	}
 
