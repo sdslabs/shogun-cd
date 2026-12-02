@@ -60,10 +60,16 @@ func (es *ExecStep) Validate() error {
 func (es *ExecStep) Execute(ctx context.Context, deps *StepDeps) (string, error) {
 	var output string
 	// Validate target
-	targetInstance, exists := deps.Targets[es.TargetName]
+	targetName, err := deps.ResolveString(ctx, es.TargetName)
+	if err != nil {
+			return deps.Logger.LogShogunError(output, "Failed to resolve variable(s) in the targetName %s: %v", es.TargetName, err)
+	}
+
+	targetInstance, exists := deps.Targets[targetName]
 	if !exists {
 		return deps.Logger.LogShogunError(output, "Target not found: %s", es.TargetName)
 	}
+
 	if targetInstance.Metadata.Type != target.ServerType {
 		return deps.Logger.LogShogunError(output, "Exec step can only be executed on server type targets. Target %s is of type %s", es.TargetName, targetInstance.Metadata.Type)
 	}
