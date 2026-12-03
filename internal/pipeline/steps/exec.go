@@ -67,23 +67,23 @@ func (es *ExecStep) Execute(ctx context.Context, deps *StepDeps) (string, error)
 
 	targetInstance, exists := deps.Targets[targetName]
 	if !exists {
-		return deps.Logger.LogShogunError(output, "Target not found: %s", es.TargetName)
+		return deps.Logger.LogShogunError(output, "Target not found: %s", targetName)
 	}
 
 	if targetInstance.Metadata.Type != target.ServerType {
-		return deps.Logger.LogShogunError(output, "Exec step can only be executed on server type targets. Target %s is of type %s", es.TargetName, targetInstance.Metadata.Type)
+		return deps.Logger.LogShogunError(output, "Exec step can only be executed on server type targets. Target %s is of type %s", targetName, targetInstance.Metadata.Type)
 	}
 
-	client, err := deps.SSHManager.GetClient(es.TargetName)
+	client, err := deps.SSHManager.GetClient(targetName)
 	// No client or dead client, create a new one
 	if err != nil {
 		sshkey, err := deps.SecretService.FetchSecret(ctx, targetInstance.Spec.AccessSecret)
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to fetch secret for target %s: %v", es.TargetName, err)
+			return deps.Logger.LogShogunError(output, "Failed to fetch secret for target %s: %v", targetName, err)
 		}
 		client, err = deps.SSHManager.NewClient(targetInstance.Metadata.Name, targetInstance.Spec.Host, targetInstance.Spec.Port, targetInstance.Spec.User, []byte(sshkey))
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to create SSH client for target %s: %v", es.TargetName, err)
+			return deps.Logger.LogShogunError(output, "Failed to create SSH client for target %s: %v", targetName, err)
 		}
 	}
 
@@ -109,7 +109,7 @@ func (es *ExecStep) Execute(ctx context.Context, deps *StepDeps) (string, error)
 
 	session, err := client.NewSession()
 	if err != nil {
-		return deps.Logger.LogShogunError(output, "Failed to create SSH session for target %s: %v", es.TargetName, err)
+		return deps.Logger.LogShogunError(output, "Failed to create SSH session for target %s: %v", targetName, err)
 	}
 
 	// [TODO]: Use these for streaming output
@@ -148,10 +148,10 @@ func (es *ExecStep) Execute(ctx context.Context, deps *StepDeps) (string, error)
 		output = deps.Logger.LogShogunInfo(output, "Command output: \n%s", string(out))
 		if execErr != nil {
 			if exitErr, ok := execErr.(*ssh.ExitError); ok {
-				return deps.Logger.LogShogunError(output, "Command execution failed on target %s: %v, output: \n %s", es.TargetName, exitErr, string(out))
+				return deps.Logger.LogShogunError(output, "Command execution failed on target %s: %v, output: \n %s", targetName, exitErr, string(out))
 			}
 
-			return deps.Logger.LogShogunError(output, "SSH session error on target %s: %v", es.TargetName, err)
+			return deps.Logger.LogShogunError(output, "SSH session error on target %s: %v", targetName, err)
 		}
 	}
 
