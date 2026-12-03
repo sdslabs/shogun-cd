@@ -49,8 +49,7 @@ func getSecret() (string, error) {
 	if triggerSecret != "" {
 		return triggerSecret, nil
 	}
-	env := os.Getenv("SHOGUN_WEBHOOK_SECRET")
-	if env != "" {
+	if env := os.Getenv("SHOGUN_WEBHOOK_SECRET"); env != "" {
 		return env, nil
 	}
 	return "", fmt.Errorf("webhook secret required")
@@ -59,8 +58,7 @@ func getSecret() (string, error) {
 func checkPayload(payload string) ([]byte, error) {
 	body := []byte(payload)
 	var values map[string]string
-	err := json.Unmarshal(body, &values)
-	if err != nil {
+	if err := json.Unmarshal(body, &values); err != nil {
 		return nil, fmt.Errorf("invalid payload, must be a JSON object with string values only: %v", err)
 	}
 	return body, nil

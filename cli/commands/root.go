@@ -27,8 +27,7 @@ func getServer() string {
 		return server
 	}
 
-	env := os.Getenv("SHOGUN_SERVER")
-	if env != "" {
+	if env := os.Getenv("SHOGUN_SERVER"); env != "" {
 		return env
 	}
 

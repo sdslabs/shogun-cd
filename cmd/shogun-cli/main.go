@@ -7,8 +7,7 @@ import (
 )
 
 func main() {
-	err := commands.Execute()
-	if err != nil {
+	if err := commands.Execute(); err != nil {
 		os.Exit(1)
 	}
 }
