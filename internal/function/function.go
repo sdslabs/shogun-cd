@@ -63,8 +63,5 @@ func (f *Function) ResolveParams(provided map[string]string) (map[string]string,
 		}
 	}
 
-	fmt.Printf("PARAMS BEFORE: %v\n", provided)
-	fmt.Printf("PARAMS AFTER: %v\n", params)
-
 	return params, nil
 }
