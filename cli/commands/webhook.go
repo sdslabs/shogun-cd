@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/spf13/cobra"
 )
 
@@ -20,7 +21,7 @@ var webhookTriggerCommand = &cobra.Command{
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		slug := args[0]
-		_, err := getSecret()
+		secret, err := getSecret()
 		if err != nil {
 			return err
 		}
@@ -29,8 +30,10 @@ var webhookTriggerCommand = &cobra.Command{
 			return err
 		}
 		url := getServer() + "/hook/" + slug
-		fmt.Println("POST", url)
-		fmt.Println("Payload:", string(body))
+		if err := client.TriggerWebhook(url, body, secret); err != nil {
+			return err
+		}
+		fmt.Println("Webhook triggered: pipeline run started")
 		return nil
 	},
 }
