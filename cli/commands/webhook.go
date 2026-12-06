@@ -55,7 +55,7 @@ func getSecret() (string, error) {
 	if env := os.Getenv("SHOGUN_WEBHOOK_SECRET"); env != "" {
 		return env, nil
 	}
-	return "", fmt.Errorf("webhook secret required")
+	return "", fmt.Errorf("webhook secret required: use --secret or set SHOGUN_WEBHOOK_SECRET")
 }
 
 func checkPayload(payload string) ([]byte, error) {
