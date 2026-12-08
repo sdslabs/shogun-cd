@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"time"
 )
 
 type Response struct {
@@ -14,11 +13,20 @@ type Response struct {
 	Message string `json:"message"`
 }
 
-var httpClient = &http.Client{
-	Timeout: 10 * time.Second,
+type Client struct {
+	server string
+	http   *http.Client
 }
 
-func TriggerWebhook(url string, body []byte, secret string) error {
+func NewClient(server string, httpClient *http.Client) *Client {
+	return &Client{
+		server: server,
+		http:   httpClient,
+	}
+}
+
+func (c *Client) TriggerWebhook(slug string, body []byte, secret string) error {
+	url := c.server + "/hook/" + slug
 	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return fmt.Errorf("failed to create request: %v", err)
@@ -26,7 +34,7 @@ func TriggerWebhook(url string, body []byte, secret string) error {
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set(HMACHeader, Sign(body, secret))
 
-	resp, err := httpClient.Do(req)
+	resp, err := c.http.Do(req)
 	if err != nil {
 		return fmt.Errorf("failed to reach server: %v", err)
 	}
