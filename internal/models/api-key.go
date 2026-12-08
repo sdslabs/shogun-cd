@@ -16,9 +16,9 @@ const (
 
 type APIKey struct {
 	ID        string    `gorm:"column:id; primaryKey; type:uuid; default:gen_random_uuid()"`
-	Alias     string    `gorm:"column:alias; type:varchar(100); not null; uniqueIndex"`
+	Alias     string    `gorm:"column:alias; type:varchar(100); not null; uniqueIndex:idx_created_by_alias"`
 	KeyHash   string    `gorm:"column:key_hash; type:varchar(64); not null; uniqueIndex" json:"-"`
-	CreatedBy string    `gorm:"column:created_by; type:varchar(100); not null"`
+	CreatedBy string    `gorm:"column:created_by; type:varchar(100); not null; uniqueIndex:idx_created_by_alias"`
 	CreatedAt time.Time `gorm:"autoCreateTime"`
 	UpdatedAt time.Time `gorm:"autoUpdateTime"`
 }
