@@ -1,30 +1,39 @@
 package commands
 
 import (
+	"net/http"
 	"os"
 
 	"github.com/spf13/cobra"
 )
 
-var rootCommand = &cobra.Command{
-	Use:          "shogun",
-	Short:        "Command-Line for Shogun-CD.",
-	SilenceUsage: true,
+type Factory struct {
+	server string
+	http   *http.Client
 }
 
-var server string
-
-func Execute() error {
-	return rootCommand.Execute()
+func NewFactory(httpClient *http.Client) *Factory {
+	return &Factory{
+		http: httpClient,
+	}
 }
 
-func init() {
-	rootCommand.PersistentFlags().StringVarP(&server, "server", "s", "", "Shogun server URL (env=SHOGUN_SERVER)")
+func NewRootCommand(f *Factory) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:          "shogun",
+		Short:        "Command-Line for Shogun-CD.",
+		SilenceUsage: true,
+	}
+
+	cmd.PersistentFlags().StringVarP(&f.server, "server", "s", "", "Shogun server URL (env=SHOGUN_SERVER)")
+	cmd.AddCommand(newVersionCommand())
+	cmd.AddCommand(newWebhookCommand(f))
+	return cmd
 }
 
-func getServer() string {
-	if server != "" {
-		return server
+func (f *Factory) getServer() string {
+	if f.server != "" {
+		return f.server
 	}
 
 	if env := os.Getenv("SHOGUN_SERVER"); env != "" {
