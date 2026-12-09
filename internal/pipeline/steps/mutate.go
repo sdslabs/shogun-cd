@@ -9,14 +9,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"go.yaml.in/yaml/v3"
 )
 
 type MutateStep struct {
-	Name        string          `yaml:"name,omitempty"`
-	TriggerWhen []triggers.Kind `yaml:"triggerWhen,omitempty"`
-	Changes     []Change        `yaml:"changes"`
+	Changes []Change `yaml:"changes"`
 }
 
 type Change struct {
@@ -29,22 +26,7 @@ func (*MutateStep) Type() string {
 	return MutateType
 }
 
-func (ms *MutateStep) TriggerKinds() []triggers.Kind {
-	return ms.TriggerWhen
-}
-
 func (ms *MutateStep) Validate() error {
-	seenTriggers := make(map[triggers.Kind]struct{}, len(ms.TriggerWhen))
-	for _, trigger := range ms.TriggerWhen {
-		if !triggers.IsValid(trigger) {
-			return fmt.Errorf("invalid triggerWhen value: %s", trigger)
-		}
-		if _, exists := seenTriggers[trigger]; exists {
-			return fmt.Errorf("duplicate triggerWhen value: %s", trigger)
-		}
-		seenTriggers[trigger] = struct{}{}
-	}
-
 	for _, change := range ms.Changes {
 		if change.File == "" {
 			return errors.New("mutate file cannot be empty")

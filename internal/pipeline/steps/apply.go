@@ -5,23 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-
-	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 )
 
 type ApplyStep struct {
-	Name        string          `yaml:"name,omitempty"`
-	TriggerWhen []triggers.Kind `yaml:"triggerWhen,omitempty"`
-	TargetName  string          `yaml:"targetName"` // [TODO]: change this to pointer if needed
-	Files       []string        `yaml:"files"`
+	TargetName string   `yaml:"targetName"` // [TODO]: change this to pointer if needed
+	Files      []string `yaml:"files"`
 }
 
 func (*ApplyStep) Type() string {
 	return ApplyType
-}
-
-func (as *ApplyStep) TriggerKinds() []triggers.Kind {
-	return as.TriggerWhen
 }
 
 func (as *ApplyStep) TargetInstance() string {
@@ -29,17 +21,6 @@ func (as *ApplyStep) TargetInstance() string {
 }
 
 func (as *ApplyStep) Validate() error {
-	seenTriggers := make(map[triggers.Kind]struct{}, len(as.TriggerWhen))
-	for _, trigger := range as.TriggerWhen {
-		if !triggers.IsValid(trigger) {
-			return fmt.Errorf("invalid triggerWhen value: %s", trigger)
-		}
-		if _, exists := seenTriggers[trigger]; exists {
-			return fmt.Errorf("duplicate triggerWhen value: %s", trigger)
-		}
-		seenTriggers[trigger] = struct{}{}
-	}
-
 	if as.TargetName == "" {
 		return errors.New("apply target cannot be empty")
 	}

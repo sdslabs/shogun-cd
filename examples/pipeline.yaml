@@ -1,5 +1,5 @@
 # webhook activated
-apiVersion: shogun.dev/v1
+apiVersion: shogun.dev/v2
 kind: Pipeline
 metadata:
     name: deploy-api
@@ -13,33 +13,36 @@ spec:
 
     steps:
         # mutates the field and make a commit
-        - mutate:
-              triggerWhen:  # if not mentioned then all triggers will be considered
-                  - Webhook
-                  - UITrigger
+        - name: update-api-image
+          triggerWhen:  # if not mentioned then all triggers will be considered
+              - Webhook
+              - UITrigger
+          mutate:
               changes:
                 - file: services/api/compose.yml
                   updateField: services.api.image
-                  value: "{{IMAGE}}" # from webhook
+                  value: "{{payload.IMAGE}}" # from webhook
 
         # replaces the old instance of a file or dir with the new one on Github
-        - sync:
+        - name: sync-compose
+          sync:
               targetName: prod1
               files:
                   - dst: "~/api/docker-compose.yaml" # on server
-                    source: "services/api/compose.yml" # in repo
+                    src: "services/api/compose.yml" # in repo
 
         # execs the commands on the server
-        - exec:
-              name: up-api-container # optional name parameter for steps
+        - name: up-api-container # optional name parameter for steps
+          exec:
               targetName: prod1
               commands:
                   - "cd ~/api/"
                   - "docker compose up -d"
 
         # specifically for kubernetes targets
-        - apply:
-              target: cluster1
+        - name: apply-manifests
+          apply:
+              targetName: cluster1
               files:
                   - "services/api/compose.yml"
                   - "...yaml"

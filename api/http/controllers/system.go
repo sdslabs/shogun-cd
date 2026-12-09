@@ -53,8 +53,9 @@ func (h *Handler) ListAllPipelines(c *gin.Context) {
 			summary := dto.PipelineStepSummary{
 				Index:       i,
 				Type:        step.Type(),
-				TriggerWhen: triggerKindsToStrings(step.TriggerKinds()),
-				Config:      pipelineStepDefinition(step),
+				Name:        wrapper.Name,
+				TriggerWhen: triggerKindsToStrings(wrapper.TriggerKinds()),
+				Config:      pipelineStepDefinition(wrapper),
 			}
 			if targeted, ok := step.(interface{ TargetInstance() string }); ok {
 				summary.Target = targeted.TargetInstance()
@@ -89,13 +90,10 @@ func (h *Handler) ListAllPipelines(c *gin.Context) {
 
 // pipelineStepDefinition exposes only unresolved, manifest-defined values.
 // Secret and webhook placeholders remain untouched and are never resolved here.
-func pipelineStepDefinition(step pipelineSteps.Step) map[string]any {
+func pipelineStepDefinition(sw pipelineSteps.StepWrapper) map[string]any {
 	config := make(map[string]any)
-	if triggerKinds := step.TriggerKinds(); len(triggerKinds) > 0 {
-		config["triggerWhen"] = triggerKindsToStrings(triggerKinds)
-	}
 
-	switch typed := step.(type) {
+	switch typed := sw.Step.(type) {
 	case *pipelineSteps.MutateStep:
 		changes := make([]dto.PipelineMutateStepDTO, 0, len(typed.Changes))
 		for _, change := range typed.Changes {

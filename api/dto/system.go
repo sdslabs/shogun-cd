@@ -10,6 +10,7 @@ type PipelineTrigger struct {
 type PipelineStepSummary struct {
 	Index       int            `json:"index"`
 	Type        string         `json:"type"`
+	Name        string         `json:"name,omitempty"`
 	TriggerWhen []string       `json:"triggerWhen,omitempty"`
 	Target      string         `json:"target,omitempty"`
 	Config      map[string]any `json:"config"`

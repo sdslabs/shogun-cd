@@ -1,4 +1,4 @@
-apiVersion: shogun.dev/v1
+apiVersion: shogun.dev/v2
 kind: Target
 metadata:
     name: prod-api

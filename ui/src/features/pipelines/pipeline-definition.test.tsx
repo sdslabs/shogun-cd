@@ -10,7 +10,9 @@ const steps: PipelineStepSummary[] = [
   {
     index: 0,
     type: "exec",
+    name: "restart-shogun",
     target: "production",
+    triggerWhen: ["Webhook"],
     config: { target: "production", commands: ["systemctl restart shogun"] },
   },
 ]
@@ -26,6 +28,7 @@ describe("PipelineDefinition", () => {
     render(<DefinitionHarness />)
 
     const trigger = screen.getByRole("button", { name: /pipeline configuration/i })
+    expect(screen.getByText(/restart-shogun/)).toBeVisible()
     expect(screen.queryByText("systemctl restart shogun")).not.toBeInTheDocument()
 
     await user.click(trigger)

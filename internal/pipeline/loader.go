@@ -79,13 +79,17 @@ func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 
 		switch sw.Step.Type() {
 		case pipelineSteps.MutateType, pipelineSteps.SyncType, pipelineSteps.ExecType, pipelineSteps.ApplyType, pipelineSteps.CallType:
-			err := sw.Step.Validate()
-			if err != nil {
+			if err := sw.ValidateTriggers(); err != nil {
 				p.logger.LogNewError("step %d %s", i+1, err.Error())
 				return false
 			}
 
-			for _, trigger := range sw.Step.TriggerKinds() {
+			if err := sw.Step.Validate(); err != nil {
+				p.logger.LogNewError("step %d %s", i+1, err.Error())
+				return false
+			}
+
+			for _, trigger := range sw.TriggerKinds() {
 				if !pipeline.SupportsTrigger(trigger) {
 					p.logger.LogNewError("step %d references trigger %s which is not declared by the pipeline", i+1, trigger)
 					return false

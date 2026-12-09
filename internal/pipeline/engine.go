@@ -63,7 +63,7 @@ func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger trigge
 
 		step := sw.Step
 
-		if !pipelineSteps.ShouldRunForTrigger(step, trigger) {
+		if !pipelineSteps.ShouldRunForTrigger(sw, trigger) {
 			output = p.logger.LogShogunInfo(output, "Skipping step %d because its triggerWhen list does not include pipeline trigger '%s'", i+1, string(trigger))
 			continue
 		}

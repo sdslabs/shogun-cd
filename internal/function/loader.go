@@ -46,8 +46,12 @@ func validateFunction(function *Function, logger utils.Logger) bool {
 
 		switch sw.Step.Type() {
 		case pipelineSteps.MutateType, pipelineSteps.SyncType, pipelineSteps.ExecType, pipelineSteps.ApplyType, pipelineSteps.CallType:
-			err := sw.Step.Validate()
-			if err != nil {
+			if err := sw.ValidateTriggers(); err != nil {
+				logger.LogNewError("step %d %s", i+1, err.Error())
+				return false
+			}
+
+			if err := sw.Step.Validate(); err != nil {
 				logger.LogNewError("step %d %s", i+1, err.Error())
 				return false
 			}

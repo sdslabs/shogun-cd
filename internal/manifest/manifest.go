@@ -1,6 +1,6 @@
 package manifest
 
-const APIVersion = "shogun.dev/v1"
+const APIVersion = "shogun.dev/v2"
 
 type Kind string
 

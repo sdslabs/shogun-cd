@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/target"
 	"golang.org/x/crypto/ssh"
 )
@@ -16,18 +15,12 @@ import (
 const delimiter = "SHOGUN_CMD_DELIMITER"
 
 type ExecStep struct {
-	Name        string          `yaml:"name,omitempty"`
-	TriggerWhen []triggers.Kind `yaml:"triggerWhen,omitempty"`
-	TargetName  string          `yaml:"targetName"` // [TODO]: change this to pointer if needed
-	Commands    []string        `yaml:"commands"`
+	TargetName string   `yaml:"targetName"` // [TODO]: change this to pointer if needed
+	Commands   []string `yaml:"commands"`
 }
 
 func (*ExecStep) Type() string {
 	return ExecType
-}
-
-func (es *ExecStep) TriggerKinds() []triggers.Kind {
-	return es.TriggerWhen
 }
 
 func (es *ExecStep) TargetInstance() string {
@@ -35,17 +28,6 @@ func (es *ExecStep) TargetInstance() string {
 }
 
 func (es *ExecStep) Validate() error {
-	seenTriggers := make(map[triggers.Kind]struct{}, len(es.TriggerWhen))
-	for _, trigger := range es.TriggerWhen {
-		if !triggers.IsValid(trigger) {
-			return fmt.Errorf("invalid triggerWhen value: %s", trigger)
-		}
-		if _, exists := seenTriggers[trigger]; exists {
-			return fmt.Errorf("duplicate triggerWhen value: %s", trigger)
-		}
-		seenTriggers[trigger] = struct{}{}
-	}
-
 	if es.TargetName == "" {
 		return errors.New("exec target cannot be empty")
 	}
@@ -62,10 +44,10 @@ func (es *ExecStep) Execute(ctx context.Context, deps *StepDeps) (string, error)
 	// Validate target
 	targetName, err := deps.ResolveString(ctx, es.TargetName)
 	if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to resolve variable(s) in the targetName %s: %v", es.TargetName, err)
+		return deps.Logger.LogShogunError(output, "Failed to resolve variable(s) in the targetName %s: %v", es.TargetName, err)
 	}
 
-	targetInstance, exists := deps.Targets[targetName]
+	targetInstance, exists := deps.Targets[strings.ToLower(targetName)]
 	if !exists {
 		return deps.Logger.LogShogunError(output, "Target not found: %s", targetName)
 	}
@@ -74,7 +56,7 @@ func (es *ExecStep) Execute(ctx context.Context, deps *StepDeps) (string, error)
 		return deps.Logger.LogShogunError(output, "Exec step can only be executed on server type targets. Target %s is of type %s", targetName, targetInstance.Metadata.Type)
 	}
 
-	client, err := deps.SSHManager.GetClient(targetName)
+	client, err := deps.SSHManager.GetClient(targetInstance.Metadata.Name)
 	// No client or dead client, create a new one
 	if err != nil {
 		sshkey, err := deps.SecretService.FetchSecret(ctx, targetInstance.Spec.AccessSecret)

@@ -6,6 +6,7 @@ import (
 
 	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
+	"github.com/kunalvirwal/shogun-cd/internal/target"
 )
 
 // RunPipeline executes a pipeline with the given name, trigger kind, and variables
@@ -37,13 +38,21 @@ func (o *orchestrator) RunPipeline(ctx context.Context, pipelineName string, tri
 		o.mu.RLock()
 		defer o.mu.RUnlock()
 
-		// Converting the type from functions.Function to pipelineSteps.Function
-		fm := o.Functions.Load()
-		fns := make(map[string]pipelineSteps.Function, len(*fm))
-		for k, v := range *fm { fns[k] = v }
+		var targets map[string]*target.Target
+		if loaded := o.Targets.Load(); loaded != nil {
+			targets = *loaded
+		}
 
-		targets := o.Targets.Load()
-		success := o.pipelineService.ExecutePipeline(runID, pipelineInstance, triggerKind, *targets, fns, triggerValues)
+		// Convert *function.Function values to the steps.Function interface used by the call step.
+		fns := make(map[string]pipelineSteps.Function)
+		if loaded := o.Functions.Load(); loaded != nil {
+			fns = make(map[string]pipelineSteps.Function, len(*loaded))
+			for k, v := range *loaded {
+				fns[k] = v
+			}
+		}
+
+		success := o.pipelineService.ExecutePipeline(runID, pipelineInstance, triggerKind, targets, fns, triggerValues)
 
 		if !success {
 			o.logger.Log("Pipeline execution failed: " + pipelineName)

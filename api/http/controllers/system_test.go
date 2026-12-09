@@ -30,7 +30,11 @@ func TestListAllPipelinesIncludesLatestRunSummary(t *testing.T) {
 		Spec: pipeline.Spec{
 			Enabled:  true,
 			Triggers: []pipeline.Trigger{{Type: triggers.Webhook}},
-			Steps:    []pipelineSteps.StepWrapper{{Step: &pipelineSteps.ExecStep{TargetName: "{{TARGET}}"}}},
+			Steps: []pipelineSteps.StepWrapper{{
+				Name:        "deploy",
+				TriggerWhen: []triggers.Kind{triggers.Webhook},
+				Step:        &pipelineSteps.ExecStep{TargetName: "{{TARGET}}"},
+			}},
 		},
 	}}}
 	pipelineStore := &systemTestPipelineStore{latest: map[string]*models.PipelineRun{
@@ -66,6 +70,12 @@ func TestListAllPipelinesIncludesLatestRunSummary(t *testing.T) {
 				ID     uint   `json:"id"`
 				Status string `json:"status"`
 			} `json:"last_run"`
+			Steps []struct {
+				Type        string         `json:"type"`
+				Name        string         `json:"name"`
+				TriggerWhen []string       `json:"triggerWhen"`
+				Config      map[string]any `json:"config"`
+			} `json:"steps"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(recorder.Body.Bytes(), &payload); err != nil {
@@ -76,6 +86,19 @@ func TestListAllPipelinesIncludesLatestRunSummary(t *testing.T) {
 	}
 	if payload.Data[0].LastRun == nil || payload.Data[0].LastRun.ID != 42 || payload.Data[0].LastRun.Status != "succeeded" {
 		t.Fatalf("unexpected latest run summary: %+v", payload.Data[0].LastRun)
+	}
+	if len(payload.Data[0].Steps) != 1 {
+		t.Fatalf("unexpected step summaries: %+v", payload.Data[0].Steps)
+	}
+	step := payload.Data[0].Steps[0]
+	if step.Type != "exec" || step.Name != "deploy" {
+		t.Fatalf("unexpected step envelope: %+v", step)
+	}
+	if len(step.TriggerWhen) != 1 || step.TriggerWhen[0] != string(triggers.Webhook) {
+		t.Fatalf("unexpected step triggerWhen: %+v", step.TriggerWhen)
+	}
+	if _, exists := step.Config["triggerWhen"]; exists {
+		t.Fatalf("triggerWhen must be exposed on the step envelope, not config: %+v", step.Config)
 	}
 }
 
@@ -127,47 +150,43 @@ func TestPipelineStepDefinitionIncludesAllManifestFields(t *testing.T) {
 		{
 			name: "mutate",
 			step: &pipelineSteps.MutateStep{
-				TriggerWhen: []triggers.Kind{triggers.Webhook},
 				Changes: []pipelineSteps.Change{{
 					File:        "services/api/compose.yaml",
 					UpdateField: "services.api.image",
 					Value:       "{{IMAGE}}",
 				}},
 			},
-			want: `{"changes":[{"file":"services/api/compose.yaml","updateField":"services.api.image","value":"{{IMAGE}}"}],"triggerWhen":["Webhook"]}`,
+			want: `{"changes":[{"file":"services/api/compose.yaml","updateField":"services.api.image","value":"{{IMAGE}}"}]}`,
 		},
 		{
 			name: "sync",
 			step: &pipelineSteps.SyncStep{
-				TriggerWhen: []triggers.Kind{triggers.GitChanges},
-				TargetName:  "production",
-				Files:       []pipelineSteps.FileUpdate{{Src: "compose.yaml", Dst: "~/compose.yaml"}},
+				TargetName: "production",
+				Files:      []pipelineSteps.FileUpdate{{Src: "compose.yaml", Dst: "~/compose.yaml"}},
 			},
-			want: `{"files":[{"src":"compose.yaml","dst":"~/compose.yaml"}],"targetName":"production","triggerWhen":["GitChanges"]}`,
+			want: `{"files":[{"src":"compose.yaml","dst":"~/compose.yaml"}],"targetName":"production"}`,
 		},
 		{
 			name: "exec",
 			step: &pipelineSteps.ExecStep{
-				TriggerWhen: []triggers.Kind{triggers.Webhook},
-				TargetName:  "production",
-				Commands:    []string{"docker compose pull", "docker compose up -d"},
+				TargetName: "production",
+				Commands:   []string{"docker compose pull", "docker compose up -d"},
 			},
-			want: `{"commands":["docker compose pull","docker compose up -d"],"targetName":"production","triggerWhen":["Webhook"]}`,
+			want: `{"commands":["docker compose pull","docker compose up -d"],"targetName":"production"}`,
 		},
 		{
 			name: "apply",
 			step: &pipelineSteps.ApplyStep{
-				TriggerWhen: []triggers.Kind{triggers.GitChanges},
-				TargetName:  "cluster",
-				Files:       []string{"deployment.yaml", "service.yaml"},
+				TargetName: "cluster",
+				Files:      []string{"deployment.yaml", "service.yaml"},
 			},
-			want: `{"files":["deployment.yaml","service.yaml"],"targetName":"cluster","triggerWhen":["GitChanges"]}`,
+			want: `{"files":["deployment.yaml","service.yaml"],"targetName":"cluster"}`,
 		},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			encoded, err := json.Marshal(pipelineStepDefinition(test.step))
+			encoded, err := json.Marshal(pipelineStepDefinition(pipelineSteps.StepWrapper{Step: test.step}))
 			if err != nil {
 				t.Fatalf("encode definition: %v", err)
 			}

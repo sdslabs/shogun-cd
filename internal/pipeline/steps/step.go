@@ -18,27 +18,45 @@ const (
 )
 
 type StepWrapper struct {
-	Step Step
+	Name        string          `yaml:"name,omitempty"`
+	TriggerWhen []triggers.Kind `yaml:"triggerWhen,omitempty"`
+	Step        Step
 }
 
 type Step interface {
 	// Returns the type of the step as a string
 	Type() string
-	// Returns the triggers that can execute the step. An empty list means every trigger.
-	TriggerKinds() []triggers.Kind
 	// Runs the step execution logic
 	Execute(ctx context.Context, deps *StepDeps) (string, error)
 	// Retruns if the current config for the step is valid or not
 	Validate() error
 }
 
-func ShouldRunForTrigger(step Step, trigger triggers.Kind) bool {
-	triggerKinds := step.TriggerKinds()
+func ShouldRunForTrigger(sw StepWrapper, trigger triggers.Kind) bool {
+	triggerKinds := sw.TriggerKinds()
 	if len(triggerKinds) == 0 {
 		return true
 	}
 
 	return slices.Contains(triggerKinds, trigger)
+}
+
+func (sw *StepWrapper) TriggerKinds() []triggers.Kind {
+	return sw.TriggerWhen
+}
+
+func (sw *StepWrapper) ValidateTriggers() error {
+	seenTriggers := make(map[triggers.Kind]struct{}, len(sw.TriggerWhen))
+	for _, trigger := range sw.TriggerWhen {
+		if !triggers.IsValid(trigger) {
+			return fmt.Errorf("invalid triggerWhen value: %s", trigger)
+		}
+		if _, exists := seenTriggers[trigger]; exists {
+			return fmt.Errorf("duplicate triggerWhen value: %s", trigger)
+		}
+		seenTriggers[trigger] = struct{}{}
+	}
+	return nil
 }
 
 // UnmarshalYAML is an interface hook for custom unmarshaling of StepWrapper
@@ -47,10 +65,38 @@ func (sw *StepWrapper) UnmarshalYAML(node *yaml.Node) error {
 	if node.Kind != yaml.MappingNode {
 		return fmt.Errorf("expected a mapping node")
 	}
-	if len(node.Content) < 2 {
-		return fmt.Errorf("invalid step format")
+	for i := 0; i < len(node.Content); i += 2 {
+		key, val := node.Content[i].Value, node.Content[i+1]
+		switch key {
+		case "name":
+			if err := val.Decode(&sw.Name); err != nil {
+				return err
+			}
+		case "triggerWhen":
+			if err := val.Decode(&sw.TriggerWhen); err != nil {
+				return err
+			}
+		default:
+			if sw.Step != nil {
+				return fmt.Errorf("multiple step types: %s and %s", sw.Step.Type(), key)
+			}
+			step, err := newStep(key)
+			if err != nil {
+				return err
+			}
+			if err := val.Decode(step); err != nil {
+				return err
+			}
+			sw.Step = step
+		}
 	}
-	stepType := node.Content[0].Value
+	if sw.Step == nil {
+		return fmt.Errorf("step is missing a type")
+	}
+	return nil
+}
+
+func newStep(stepType string) (Step, error) {
 	var step Step
 	switch stepType {
 	case MutateType:
@@ -64,26 +110,30 @@ func (sw *StepWrapper) UnmarshalYAML(node *yaml.Node) error {
 	case CallType:
 		step = &CallStep{}
 	default:
-		return fmt.Errorf("unknown step type: %s", stepType)
+		return nil, fmt.Errorf("unknown step type: %s", stepType)
 	}
-	data := node.Content[1]
-	if err := data.Decode(step); err != nil {
-		return fmt.Errorf("failed to decode step of type %s: %v", stepType, err)
-	}
-	sw.Step = step
-	return nil
+
+	return step, nil
 }
 
 // MarshalYAML is an interface hook for custom marshaling of StepWrapper
 // This function name must be exactly "MarshalYAML" to be recognized by the YAML package
 // Currently MarshalYAML is not used anywhere in the codebase, but is added for the sake of completeness
-func (sw StepWrapper) MarshalYAML() (interface{}, error) {
+func (sw StepWrapper) MarshalYAML() (any, error) {
 	if sw.Step == nil {
 		return nil, fmt.Errorf("cannot marshal nil step")
 	}
 
-	// Return map with step type as key
-	return map[string]interface{}{
+	// Return the step envelope: common metadata alongside the single type key
+	envelope := map[string]any{
 		sw.Step.Type(): sw.Step,
-	}, nil
+	}
+	if sw.Name != "" {
+		envelope["name"] = sw.Name
+	}
+	if len(sw.TriggerWhen) > 0 {
+		envelope["triggerWhen"] = sw.TriggerWhen
+	}
+
+	return envelope, nil
 }

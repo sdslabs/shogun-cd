@@ -4,7 +4,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { PipelineStepSummary } from "@/lib/api/types"
 import { cn, titleCase } from "@/lib/utils"
 
-const fieldOrder = ["triggerWhen", "targetName", "files", "commands", "changes"]
+const fieldOrder = ["targetName", "files", "commands", "changes"]
 
 export function PipelineDefinition({ steps, open, selectedStep, onOpenChange }: { steps: PipelineStepSummary[]; open: boolean; selectedStep: number; onOpenChange: (open: boolean) => void }) {
   const selected = steps.find((step) => step.index === selectedStep) ?? steps[0]
@@ -16,7 +16,7 @@ export function PipelineDefinition({ steps, open, selectedStep, onOpenChange }: 
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Braces className="size-3.5" /></span>
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-semibold tracking-[-0.015em]">Pipeline configuration</h3>
-            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{selected ? `Step ${selected.index + 1} · ${titleCase(selected.type)}` : "Unresolved Git values"}</p>
+            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{selected ? `Step ${selected.index + 1} · ${selected.name || titleCase(selected.type)}` : "Unresolved Git values"}</p>
           </div>
           <span className="hidden text-[10px] font-medium tracking-[.1em] text-muted-foreground uppercase sm:block">Read-only</span>
           <ChevronDown className={cn("size-4 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />
@@ -36,7 +36,8 @@ function StepDefinition({ step }: { step: PipelineStepSummary }) {
     <article className="p-5 lg:px-6">
       <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-mono text-[10px] font-semibold tracking-[.12em] text-primary uppercase">Step {step.index + 1}</span>
-        <h3 className="text-sm font-semibold tracking-[-0.015em]">{titleCase(step.type)}</h3>
+        <h3 className="text-sm font-semibold tracking-[-0.015em]">{step.name || titleCase(step.type)}</h3>
+        {step.name ? <span className="font-mono text-[10px] text-muted-foreground">{titleCase(step.type)}</span> : null}
         <span className="text-[11px] text-muted-foreground">{step.target?.includes("{{") ? "Runtime target" : step.target || "Repository operation"}</span>
       </div>
       <DefinitionObject value={step.config} />

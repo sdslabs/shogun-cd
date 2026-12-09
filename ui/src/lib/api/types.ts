@@ -27,15 +27,15 @@ export interface PipelineTrigger {
 
 export interface PipelineStepSummary {
   index: number
-  type: "mutate" | "sync" | "exec" | "apply" | string
+  type: "mutate" | "sync" | "exec" | "apply" | "call" | string
+  name?: string
   triggerWhen?: string[]
   target?: string
   config: PipelineStepConfig
 }
 
 export interface PipelineStepConfig {
-  triggerWhen?: string[]
-  target?: string
+  targetName?: string
   files?: Array<string | { src: string; dst: string }>
   commands?: string[]
   changes?: Array<{ file: string; updateField: string; value: string }>

@@ -963,29 +963,25 @@ components:
           minimum: 0
         type:
           type: string
-          enum: [mutate, sync, exec, apply]
+          enum: [mutate, sync, exec, apply, call]
+        name:
+          type: string
+          description: Optional step label from the manifest envelope.
         triggerWhen:
           type: array
           items:
             type: string
             enum: [Webhook, GitChanges, UITrigger]
-        targetName:
+        target:
           type: string
         config:
           $ref: '#/components/schemas/PipelineStepConfig'
 
     PipelineStepConfig:
       type: object
-      description: Unresolved, read-only values from the step manifest. Placeholders are returned without resolving webhook values or secrets.
+      description: Unresolved, read-only type-specific values from the step manifest. Envelope fields (name, triggerWhen) are exposed on PipelineStepSummary. Placeholders are returned without resolving webhook values or secrets.
       additionalProperties: true
       properties:
-        name:
-          type: string
-        triggerWhen:
-          type: array
-          items:
-            type: string
-            enum: [Webhook, GitChanges, UITrigger]
         targetName:
           type: string
         files:
