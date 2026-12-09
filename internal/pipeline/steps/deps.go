@@ -67,11 +67,12 @@ type StepDeps struct {
 }
 
 func (deps *StepDeps) ResolveString(ctx context.Context, input string) (string, error) {
+	// CAUTION: Beware of the order of sources for resolution
 	sources := []valueSource{
-		mapSource("run", deps.RunParameters),
-		mapSource("payload", deps.TriggerValues),
-		mapSource("params", deps.Params),
 		secretSource(deps.SecretService),
+		mapSource("params", deps.Params),
+		mapSource("payload", deps.TriggerValues),
+		mapSource("run", deps.RunParameters),
 	}
 
 	var out strings.Builder
