@@ -10,11 +10,11 @@ import (
 )
 
 const (
-	MutateType = "mutate"
-	SyncType   = "sync"
-	ExecType   = "exec"
-	ApplyType  = "apply"
-	CallType   = "call"
+	MutateType   = "mutate"
+	SyncType     = "sync"
+	ExecType     = "exec"
+	ApplyType    = "apply"
+	FunctionType = "function"
 )
 
 type StepWrapper struct {
@@ -80,10 +80,7 @@ func (sw *StepWrapper) UnmarshalYAML(node *yaml.Node) error {
 			if sw.Step != nil {
 				return fmt.Errorf("multiple step types: %s and %s", sw.Step.Type(), key)
 			}
-			step, err := newStep(key)
-			if err != nil {
-				return err
-			}
+			step := newStep(key)
 			if err := val.Decode(step); err != nil {
 				return err
 			}
@@ -96,7 +93,7 @@ func (sw *StepWrapper) UnmarshalYAML(node *yaml.Node) error {
 	return nil
 }
 
-func newStep(stepType string) (Step, error) {
+func newStep(stepType string) Step {
 	var step Step
 	switch stepType {
 	case MutateType:
@@ -107,13 +104,13 @@ func newStep(stepType string) (Step, error) {
 		step = &ExecStep{}
 	case ApplyType:
 		step = &ApplyStep{}
-	case CallType:
-		step = &CallStep{}
 	default:
-		return nil, fmt.Errorf("unknown step type: %s", stepType)
+		step = &FunctionStep{
+			Function: stepType,
+		}
 	}
 
-	return step, nil
+	return step
 }
 
 // MarshalYAML is an interface hook for custom marshaling of StepWrapper
@@ -125,9 +122,14 @@ func (sw StepWrapper) MarshalYAML() (any, error) {
 	}
 
 	// Return the step envelope: common metadata alongside the single type key
-	envelope := map[string]any{
-		sw.Step.Type(): sw.Step,
+	envelope := map[string]any{}
+
+	if sw.Step.Type() == FunctionType {
+		envelope[sw.Step.(*FunctionStep).Function] = sw.Step
+	} else {
+		envelope[sw.Step.Type()] = sw.Step
 	}
+
 	if sw.Name != "" {
 		envelope["name"] = sw.Name
 	}
