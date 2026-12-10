@@ -25,7 +25,6 @@ var (
 type APIKey struct {
 	ID        string    `json:"-"`
 	Alias     string    `json:"alias"`
-	KeyHash   string    `json:"-"`
 	CreatedBy string    `json:"created_by"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"-"`
