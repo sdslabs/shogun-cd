@@ -26,7 +26,6 @@ type Spec struct {
 
 type Param struct {
 	Name     string `yaml:"name"`
-	Required bool   `yaml:"required,omitempty"`
 	Default  string `yaml:"default,omitempty"`
 }
 
