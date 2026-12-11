@@ -31,12 +31,11 @@ func initRoutes(router *gin.Engine, m *middlewares.Manager, h *controllers.Handl
 			webhook.DELETE("/:slug", h.DeleteWebhook)
 		}
 
-		// [TODO] api key routes are not implemented yet
 		key := admin.Group("/api-keys")
 		{
 			key.POST("", h.CreateAPIKey)
 			key.GET("", h.ListAllAPIKeys)
-			key.DELETE("/:key", h.DeleteAPIKey)
+			key.DELETE("/:alias", h.DeleteAPIKey)
 		}
 
 		secret := admin.Group("/secrets")

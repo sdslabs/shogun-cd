@@ -66,9 +66,20 @@ func (h *Handler) ListAllAPIKeys(c *gin.Context) {
 }
 
 func (h *Handler) DeleteAPIKey(c *gin.Context) {
-	key := c.Param("key")
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+	defer cancel()
+	alias := c.Param("alias")
+	createdBy := apiutils.GetUserEmail(c)
+	err := h.apiKey.Delete(ctx, createdBy, alias)
+	if err != nil {
+		switch {
+		case errors.Is(err, apikeys.ErrKeyNotFound):
+			h.response.NotFound(c, "Key Not Found", err)
+		default:
+			h.response.ServerError(c, err)
+		}
+		return
+	}
 
-	// [TODO] delete an api key through given alias
-
-	h.response.Success(c, fmt.Sprintf("Key Deleted - %v", key), nil)
+	h.response.Success(c, fmt.Sprintf("Key Deleted - %v", alias), nil)
 }
