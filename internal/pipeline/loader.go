@@ -1,11 +1,15 @@
 package pipeline
 
 import (
+	"regexp"
+
 	"github.com/kunalvirwal/shogun-cd/internal/manifest"
 	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"go.yaml.in/yaml/v3"
 )
+
+var pipelineNameRegex = regexp.MustCompile("^[a-z0-9_-]+$")
 
 func (p *Service) LoadPipeline(f []byte) *Pipeline {
 
@@ -44,6 +48,11 @@ func (p *Service) validatePipeline(pipeline *Pipeline) bool {
 		p.logger.LogNewError("metadata.name cannot be empty")
 		return false
 	}
+	if !pipelineNameRegex.MatchString(pipeline.Metadata.Name) {
+		p.logger.LogNewError("invalid name format for pipeline: %s", pipeline.Metadata.Name)
+		return false
+	}
+
 	if len(pipeline.Spec.Triggers) == 0 {
 		p.logger.LogNewError("pipeline must have at least one trigger defined")
 		return false

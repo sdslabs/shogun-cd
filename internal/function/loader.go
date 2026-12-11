@@ -9,7 +9,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-var functionNameRegex = regexp.MustCompile("^[a-zA-Z0-9_-]+$")
+var functionNameRegex = regexp.MustCompile("^[a-z0-9_-]+$")
 
 func LoadFunction(f []byte, logger utils.Logger) *Function {
 	var function Function

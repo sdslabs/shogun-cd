@@ -2,7 +2,6 @@ package pipelineSteps
 
 import (
 	"context"
-	"strings"
 )
 
 // Interface required to execute a function
@@ -29,7 +28,7 @@ func (cs *FunctionStep) Validate() error {
 func (cs *FunctionStep) Execute(ctx context.Context, deps *StepDeps) (string, error) {
 	var output string
 
-	fn, ok := deps.Functions[strings.ToLower(cs.Function)]
+	fn, ok := deps.Functions[cs.Function]
 	if !ok {
 		return deps.Logger.LogShogunError(output, "Function not found: %s", cs.Function)
 	}

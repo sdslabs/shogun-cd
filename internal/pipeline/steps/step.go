@@ -105,9 +105,8 @@ func newStep(stepType string) Step {
 	case ApplyType:
 		step = &ApplyStep{}
 	default:
-		step = &FunctionStep{
-			Function: stepType,
-		}
+		// Handle Plugins in this case itself
+		step = &FunctionStep{Function: stepType}
 	}
 
 	return step
