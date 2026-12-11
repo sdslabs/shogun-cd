@@ -25,8 +25,8 @@ type Spec struct {
 }
 
 type Param struct {
-	Name     string `yaml:"name"`
-	Default  string `yaml:"default,omitempty"`
+	Name    string `yaml:"name"`
+	Default string `yaml:"default,omitempty"`
 }
 
 func (f *Function) Name() string {
@@ -51,7 +51,7 @@ func (f *Function) ResolveParams(provided map[string]string) (map[string]string,
 			if param.Default == "" {
 				return nil, fmt.Errorf("parameter %s required", param.Name)
 			}
-			
+
 			params[param.Name] = param.Default
 		}
 

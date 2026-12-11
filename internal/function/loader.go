@@ -31,11 +31,6 @@ func LoadFunction(f []byte, logger utils.Logger) *Function {
 }
 
 func validateFunction(function *Function, logger utils.Logger) bool {
-	if !functionNameRegex.MatchString(function.Name()) {
-		logger.LogNewError("invalid name format for function: %s", function.Name())
-		return false
-	}
-
 	// [TODO]: Implement validation logic
 	if function.APIVersion != manifest.APIVersion {
 		logger.LogNewError("invalid apiVersion: %s", function.APIVersion)
@@ -46,8 +41,12 @@ func validateFunction(function *Function, logger utils.Logger) bool {
 		return false
 	}
 	// [TODO]: Check is name is unique
-	if function.Metadata.Name == "" {
+	if function.Name() == "" {
 		logger.LogNewError("metadata.name cannot be empty")
+		return false
+	}
+	if !functionNameRegex.MatchString(function.Name()) {
+		logger.LogNewError("invalid name format for function: %s", function.Name())
 		return false
 	}
 
