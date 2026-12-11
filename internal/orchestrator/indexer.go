@@ -9,6 +9,7 @@ import (
 
 	"github.com/kunalvirwal/shogun-cd/internal/function"
 	"github.com/kunalvirwal/shogun-cd/internal/manifest"
+	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -61,8 +62,7 @@ func (o *orchestrator) RunIndexer() {
 		case manifest.Pipeline:
 			p := o.pipelineService.LoadPipeline(f)
 			if p != nil {
-				// Pipelines are uniquely identified by their lowercase names and no duplicates allowed
-				name := strings.ToLower(p.Metadata.Name)
+				name := p.Metadata.Name
 				if _, exists := pm[name]; exists {
 					return fmt.Errorf("duplicate pipeline name %q", name)
 				}
@@ -88,8 +88,7 @@ func (o *orchestrator) RunIndexer() {
 			fn := function.LoadFunction(f, o.logger)
 
 			if fn != nil {
-				// Functions are uniquely identified by their lowercase names and no duplicates allowed
-				name := strings.ToLower(fn.Metadata.Name)
+				name := fn.Metadata.Name
 				if _, exists := fm[name]; exists {
 					return fmt.Errorf("duplicate function name %q", name)
 				}
@@ -108,6 +107,32 @@ func (o *orchestrator) RunIndexer() {
 	if err != nil {
 		o.logger.LogNewError("Error Indexing repo: %v", err)
 		return
+	}
+
+	// Validate function refs in function definitions
+	for name, fn := range fm {
+		warn, err := validateFunctionRefs(fn.Spec.Steps, fm)
+		if err != nil {
+			o.logger.LogNewError("function %q: %v", name, err)
+			return
+		}
+
+		if len(warn) > 0 {
+			o.logger.LogInfo("[WARN] function %q: %v", name, strings.Join(warn, "\n"))
+		}
+	}
+
+	// Validate function refs in pipeline definitions
+	for name, p := range pm {
+		warn, err := validateFunctionRefs(p.Spec.Steps, fm)
+		if err != nil {
+			o.logger.LogNewError("pipeline %q: %v", name, err)
+			return
+		}
+
+		if len(warn) > 0 {
+			o.logger.LogInfo("[WARN] pipeline %q: %v", name, strings.Join(warn, "\n"))
+		}
 	}
 
 	// Now I need to just atomically swap the pointers
@@ -145,4 +170,36 @@ func walkRepo(root string, callback func(path string) error) error {
 	}
 
 	return filepath.WalkDir(root, handler)
+}
+
+// Checks the existence of functions invoked within the steps
+func validateFunctionRefs(steps []pipelineSteps.StepWrapper, fm FunctionMap) (warnings []string, err error) {
+	for i, step := range steps {
+		fs, ok := step.Step.(*pipelineSteps.FunctionStep)
+
+		if !ok {
+			continue
+		}
+
+		fn, exists := fm[fs.Function]
+		if !exists {
+			return warnings, fmt.Errorf("step %d references unknown function %q", i+1, fs.Function)
+		}
+
+		// Check for invalid params in function invokation
+		count := 0
+		for _, param := range fn.Spec.Params {
+			_, exists := fs.Params[param.Name]
+			if exists {
+				count++
+			}
+		}
+
+		// Extra params passed while invoking
+		if count != len(fs.Params) {
+			warnings = append(warnings, fmt.Sprintf("function %s at step %d defines extra parameters", fs.Function, i+1))
+		}
+	}
+
+	return warnings, nil
 }
