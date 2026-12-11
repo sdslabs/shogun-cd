@@ -24,7 +24,7 @@ func StartAPIServer(logger utils.Logger, cfg *config.Config, w webhooks.WebhookS
 
 	responder := response.NewResponder(cfg.Debug)
 	m := middlewares.NewManager(logger, cfg, responder, w)
-	h := controllers.NewHandler(logger, cfg, responder, w, u, secrets, store, orch)
+	h := controllers.NewHandler(logger, cfg, responder, w, u, k, secrets, store, orch)
 
 	initRoutes(r, m, h)
 
