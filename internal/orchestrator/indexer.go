@@ -122,6 +122,12 @@ func (o *orchestrator) RunIndexer() {
 		}
 	}
 
+	// Check for cycles in functions
+	if err := validateFunctionCycles(fm); err != nil {
+		o.logger.LogNewError("function dependency cycle: %v", err)
+		return
+	}
+
 	// Validate function refs in pipeline definitions
 	for name, p := range pm {
 		warn, err := validateFunctionRefs(p.Spec.Steps, fm)
