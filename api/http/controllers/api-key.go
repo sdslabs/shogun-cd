@@ -53,10 +53,16 @@ func (h *Handler) CreateAPIKey(c *gin.Context) {
 }
 
 func (h *Handler) ListAllAPIKeys(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+	defer cancel()
+	createdBy := apiutils.GetUserEmail(c)
+	data, err := h.apiKey.List(ctx, createdBy)
+	if err != nil {
+		h.response.ServerError(c, err)
+		return
+	}
 
-	// [TODO] display aliases and other metadata of api keys (NEVER the actual key)
-
-	h.response.Success(c, "All API Keys", nil)
+	h.response.Success(c, "All API Keys", data)
 }
 
 func (h *Handler) DeleteAPIKey(c *gin.Context) {
