@@ -43,6 +43,7 @@ func Connect(cfg *config.Config, logger utils.Logger) (*gorm.DB, error) {
 		&models.Secret{},
 		&models.PipelineRun{},
 		&models.PipelineRunStep{},
+		&models.APIKey{},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("migration failed : %w", err)

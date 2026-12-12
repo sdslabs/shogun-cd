@@ -5,6 +5,7 @@ import (
 	"os"
 
 	api "github.com/kunalvirwal/shogun-cd/api/http"
+	"github.com/kunalvirwal/shogun-cd/internal/apikeys"
 	"github.com/kunalvirwal/shogun-cd/internal/app"
 	"github.com/kunalvirwal/shogun-cd/internal/config"
 	"github.com/kunalvirwal/shogun-cd/internal/encryption"
@@ -55,6 +56,9 @@ func initServices() error {
 	// Initialize User Service
 	userService := users.NewUserService(store, logger)
 
+	// Initialize API Key Service
+	apiKeyService := apikeys.NewAPIKeyService(logger, store)
+
 	// Initialize Git service
 	gitService, err := git.NewGitService(logger, cfg)
 	if err != nil {
@@ -86,7 +90,7 @@ func initServices() error {
 	}
 
 	// Initialize api
-	go api.StartAPIServer(logger, cfg, webhookService, userService, secretService, store, orch)
+	go api.StartAPIServer(logger, cfg, webhookService, userService, apiKeyService, secretService, store, orch)
 
 	<-make(chan struct{}) // Block forever
 	return nil
