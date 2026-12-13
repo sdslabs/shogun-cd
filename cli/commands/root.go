@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/kunalvirwal/shogun-cd/cli/config"
 	"github.com/spf13/cobra"
 )
 
@@ -25,7 +26,7 @@ func NewRootCommand(f *Factory) *cobra.Command {
 		SilenceUsage: true,
 	}
 
-	cmd.PersistentFlags().StringVarP(&f.server, "server", "s", "", "Shogun server URL (env=SHOGUN_SERVER)")
+	cmd.PersistentFlags().StringVarP(&f.server, "server", "s", "", "Shogun server URL (flag>env=SHOGUN_SERVER>config file>localhost)")
 	cmd.AddCommand(newVersionCommand())
 	cmd.AddCommand(newWebhookCommand(f))
 	return cmd
@@ -38,6 +39,10 @@ func (f *Factory) getServer() string {
 
 	if env := os.Getenv("SHOGUN_SERVER"); env != "" {
 		return env
+	}
+
+	if cfg, err := config.Load(); err == nil && cfg.Server != "" {
+		return cfg.Server
 	}
 
 	return "http://localhost:7007"
