@@ -24,14 +24,14 @@ type Handler struct {
 	orch     orchestrator.Orchestrator
 }
 
-func NewHandler(l utils.Logger, cfg *config.Config, responder response.Responder, wh webhooks.WebhookService, u users.Service, a apikeys.APIKeyService, secrets secrets.SecretService, store *store.Store, orch orchestrator.Orchestrator) *Handler {
+func NewHandler(l utils.Logger, cfg *config.Config, responder response.Responder, wh webhooks.WebhookService, u users.Service, k apikeys.APIKeyService, secrets secrets.SecretService, store *store.Store, orch orchestrator.Orchestrator) *Handler {
 	return &Handler{
 		logger:   l,
 		config:   cfg,
 		response: responder,
 		webhook:  wh,
 		user:     u,
-		apiKey:   a,
+		apiKey:   k,
 		secret:   secrets,
 		store:    store,
 		orch:     orch,
