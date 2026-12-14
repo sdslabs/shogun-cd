@@ -29,6 +29,7 @@ func NewRootCommand(f *Factory) *cobra.Command {
 	cmd.PersistentFlags().StringVarP(&f.server, "server", "s", "", "Shogun server URL (flag>env=SHOGUN_SERVER>config file>localhost)")
 	cmd.AddCommand(newVersionCommand())
 	cmd.AddCommand(newWebhookCommand(f))
+	cmd.AddCommand(newLoginCommand(f))
 	return cmd
 }
 

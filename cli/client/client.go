@@ -13,6 +13,16 @@ type Response struct {
 	Message string `json:"message"`
 }
 
+type loginData struct {
+	Token string `json:"token"`
+}
+
+type loginResponse struct {
+	Success bool      `json:"success"`
+	Message string    `json:"message"`
+	Data    loginData `json:"data"`
+}
+
 type Client struct {
 	server string
 	http   *http.Client
