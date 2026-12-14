@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/bmatcuk/doublestar/v4"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 )
 
@@ -36,16 +37,7 @@ func (o *orchestrator) Start() {
 				pipelines := o.Pipelines.Load()
 				triggeredPipelines := make(PipelineMap)
 				for _, p := range *pipelines {
-					i := -1
-					if len(p.Spec.Triggers) == 0 {
-						continue
-					} else {
-						if p.Spec.Triggers[0].Type == triggers.GitChanges {
-							i = 0
-						} else if len(p.Spec.Triggers) > 1 && p.Spec.Triggers[1].Type == triggers.GitChanges {
-							i = 1
-						}
-					}
+					i := gitChangesTriggerIndex(p.Spec.Triggers)
 					if i != -1 {
 						for _, f := range files {
 							triggerd := false
@@ -103,4 +95,14 @@ func (o *orchestrator) StartPoller(ctx context.Context) {
 		}
 	}
 
+}
+
+// gitChangesTriggerIndex finds the Git trigger regardless of declaration order.
+func gitChangesTriggerIndex(trigs []pipeline.Trigger) int {
+	for i, trig := range trigs {
+		if trig.Type == triggers.GitChanges {
+			return i
+		}
+	}
+	return -1
 }

@@ -71,6 +71,8 @@ func (p *pipelineStore) CreatePipelineRun(ctx context.Context, in *models.Pipeli
 		return ctx.Err()
 	}
 
+	cronRunID, isCronDispatch := ctx.Value(models.CronRunContextKey{}).(uint)
+
 	return p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// pipeline exists
 		if err := gorm.G[models.Pipeline](tx, clause.OnConflict{DoNothing: true}).
@@ -94,7 +96,24 @@ func (p *pipelineStore) CreatePipelineRun(ctx context.Context, in *models.Pipeli
 			return err
 		}
 
-		return gorm.G[models.PipelineRun](tx).Create(ctx, in)
+		if err := gorm.G[models.PipelineRun](tx).Create(ctx, in); err != nil {
+			return err
+		}
+
+		// A cron dispatch must never persist a pipeline run without its history link.
+		if isCronDispatch {
+			result := tx.Model(&models.CronRun{}).
+				Where("id = ? AND status = ? AND pipeline_run_id IS NULL", cronRunID, "dispatching").
+				Updates(map[string]any{"status": "started", "pipeline_run_id": in.ID})
+			if result.Error != nil {
+				return result.Error
+			}
+			if result.RowsAffected != 1 {
+				return fmt.Errorf("cron start attempt is no longer dispatchable")
+			}
+		}
+
+		return nil
 	})
 }
 

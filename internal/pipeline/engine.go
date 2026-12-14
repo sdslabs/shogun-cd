@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/kunalvirwal/shogun-cd/internal/interpolate"
 	"github.com/kunalvirwal/shogun-cd/internal/models"
 	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
@@ -38,6 +39,16 @@ func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger trigge
 	runParameters, err := p.store.FetchPipelineRunParameters(ctx, pipeline.Metadata.Name, runID)
 	if err != nil {
 		p.logger.LogNewError("Failed to fetch parameters for pipeline run %d: %v", runID, err)
+		return false
+	}
+
+	// Trigger values are resolved in two stages: cron secrets at dispatch (so a missing
+	// secret fails before a run exists) and run values here, once the run number is known.
+	triggerValues, err = interpolate.ResolveMap(ctx, triggerValues,
+		interpolate.MapSource("run", runParameters),
+	)
+	if err != nil {
+		p.logger.LogNewError("Failed to resolve run values in trigger values for run %d: %v", runID, err)
 		return false
 	}
 
@@ -86,7 +97,7 @@ func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger trigge
 		out, err := step.Execute(ctx, deps)
 		output += out
 
-		stepData.Logs = p.logger.LogShogunInfo(stepData.Logs, out)
+		stepData.Logs = out
 
 		// p.logger.Log("Step %d output:\n %s", i+1, out)
 		if err != nil {

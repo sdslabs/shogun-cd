@@ -10,6 +10,7 @@ spec:
         - type: UITrigger
         - type: GitChanges
           paths: ["services/api/**"]
+        - type: CronTrigger
 
     steps:
         # mutates the field and make a commit
