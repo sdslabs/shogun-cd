@@ -159,10 +159,7 @@ func TestCronRunPageSize(t *testing.T) {
 			if err = json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 				t.Fatal(err)
 			}
-			want := count
-			if want > 10 {
-				want = 10
-			}
+			want := min(count, 10)
 			if len(body.Data.Runs) != want || body.Data.HasMore != (count > 10) {
 				t.Fatalf("wrong page: %+v", body.Data)
 			}
