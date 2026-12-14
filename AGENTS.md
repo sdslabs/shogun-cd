@@ -148,11 +148,11 @@ Every service package exposes an interface consumed by other packages:
 6. **sync**: Validates server-type target → fetches SSH key from secrets → SFTP client → atomic upload via tmp file rename.
 7. **exec**: Validates server-type target → fetches SSH key → runs commands via `sh -s` heredoc with `set -eu`, interpolates `{{VARS}}`.
 8. **apply** (Kubernetes): Not yet implemented — stub only.
-9. Each executed step is inserted as `in_progress`, then updated to `succeeded` or `failed`. The parent run is finalized as `succeeded` or `failed`. Steps excluded by `trigger_when` are currently not persisted as skipped rows.
+9. Each executed step is inserted as `in_progress`, then updated to `succeeded` or `failed`. The parent run is finalized as `succeeded` or `failed`. Steps excluded by `triggerWhen` are currently not persisted as skipped rows.
 
 ### YAML Processing Pattern
 
-Pipeline and Target YAML both use `apiVersion: shogun.dev/v1` with custom unmarshaling. The indexer walks the repo, reads every `.yaml`/`.yml`, checks the `Meta{APIVersion, Kind}` header, then dispatches to `LoadPipeline` or `LoadTarget`. Pipelines may declare each of `ci_webhook`, `git_changes`, and `ui_trigger` once. Pipeline steps use a custom `StepWrapper.UnmarshalYAML` that reads the first mapping key as the step type and decodes the value into the appropriate `Step` implementation. `trigger_when` is a list of declared trigger kinds; an omitted list means the step runs for every pipeline trigger.
+Pipeline and Target YAML both use `apiVersion: shogun.dev/v1` with custom unmarshaling. The indexer walks the repo, reads every `.yaml`/`.yml`, checks the `Meta{APIVersion, Kind}` header, then dispatches to `LoadPipeline` or `LoadTarget`. Pipelines may declare each of `ci_webhook`, `git_changes`, and `ui_trigger` once. Pipeline steps use a custom `StepWrapper.UnmarshalYAML` that reads the first mapping key as the step type and decodes the value into the appropriate `Step` implementation. `triggerWhen` is a list of declared trigger kinds; an omitted list means the step runs for every pipeline trigger.
 
 ### Mutate Step Field Path Syntax
 

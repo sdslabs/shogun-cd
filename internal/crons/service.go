@@ -9,9 +9,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kunalvirwal/shogun-cd/internal/interpolate"
 	"github.com/kunalvirwal/shogun-cd/internal/models"
 	"github.com/kunalvirwal/shogun-cd/internal/orchestrator"
-	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/secrets"
 	"github.com/kunalvirwal/shogun-cd/internal/store"
 	"github.com/kunalvirwal/shogun-cd/internal/utils"
@@ -169,7 +170,7 @@ func (s *service) Save(ctx context.Context, id uint, in Input) (*models.Cron, er
 	found := false
 	for _, p := range s.orch.ListPipelines() {
 		if p.Metadata.Name == in.Pipeline {
-			found = p.SupportsTrigger(pipeline.CronTriggerKind)
+			found = p.SupportsTrigger(triggers.CronTrigger)
 			break
 		}
 	}
@@ -252,7 +253,9 @@ func (s *service) dispatch(ctx context.Context, r *models.CronRun) {
 	var err error
 	for key, value := range r.Payload {
 		var resolved string
-		resolved, err = s.secretService.ResolveSecrets(ctx, value)
+		resolved, err = interpolate.ResolveString(ctx, value,
+			interpolate.FuncSource("secrets", s.secretService.FetchSecret),
+		)
 		if err != nil {
 			// Resolver errors can contain backend details; persist only the payload key.
 			err = fmt.Errorf("unable to resolve secrets in payload value %q", key)
@@ -262,7 +265,7 @@ func (s *service) dispatch(ctx context.Context, r *models.CronRun) {
 	}
 	var id uint
 	if err == nil {
-		id, err = s.orch.RunPipeline(context.WithValue(ctx, models.CronRunContextKey{}, r.ID), r.Pipeline, pipeline.CronTriggerKind, values)
+		id, err = s.orch.RunPipeline(context.WithValue(ctx, models.CronRunContextKey{}, r.ID), r.Pipeline, triggers.CronTrigger, values)
 	}
 	if err != nil {
 		r.Status = "failed"

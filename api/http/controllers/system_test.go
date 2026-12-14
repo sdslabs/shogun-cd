@@ -14,6 +14,7 @@ import (
 	"github.com/kunalvirwal/shogun-cd/internal/orchestrator"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
 	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/store"
 	"github.com/kunalvirwal/shogun-cd/internal/target"
 )
@@ -25,17 +26,22 @@ func TestListAllPipelinesIncludesLatestRunSummary(t *testing.T) {
 	succeeded := true
 
 	orch := &systemTestOrchestrator{pipelines: []*pipeline.Pipeline{{
-		Metadata: pipeline.Metadata{Name: "deploy-api", Enabled: true},
+		Metadata: pipeline.Metadata{Name: "deploy-api"},
 		Spec: pipeline.Spec{
-			Triggers: []pipeline.Trigger{{Type: string(pipeline.WebhookTriggerKind)}},
-			Steps:    []pipelineSteps.StepWrapper{{Step: &pipelineSteps.ExecStep{Target: "{{TARGET}}"}}},
+			Enabled:  true,
+			Triggers: []pipeline.Trigger{{Type: triggers.Webhook}},
+			Steps: []pipelineSteps.StepWrapper{{
+				Name:        "deploy",
+				TriggerWhen: []triggers.Kind{triggers.Webhook},
+				Step:        &pipelineSteps.ExecStep{TargetName: "{{TARGET}}"},
+			}},
 		},
 	}}}
 	pipelineStore := &systemTestPipelineStore{latest: map[string]*models.PipelineRun{
 		"deploy-api": {
 			ID:          42,
 			Pipeline:    "deploy-api",
-			TriggerKind: string(pipeline.WebhookTriggerKind),
+			TriggerKind: string(triggers.Webhook),
 			Status:      models.PipelineRunStatusSucceeded,
 			Success:     &succeeded,
 			StartedAt:   startedAt,
@@ -64,6 +70,12 @@ func TestListAllPipelinesIncludesLatestRunSummary(t *testing.T) {
 				ID     uint   `json:"id"`
 				Status string `json:"status"`
 			} `json:"last_run"`
+			Steps []struct {
+				Type        string         `json:"type"`
+				Name        string         `json:"name"`
+				TriggerWhen []string       `json:"triggerWhen"`
+				Config      map[string]any `json:"config"`
+			} `json:"steps"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(recorder.Body.Bytes(), &payload); err != nil {
@@ -74,6 +86,19 @@ func TestListAllPipelinesIncludesLatestRunSummary(t *testing.T) {
 	}
 	if payload.Data[0].LastRun == nil || payload.Data[0].LastRun.ID != 42 || payload.Data[0].LastRun.Status != "succeeded" {
 		t.Fatalf("unexpected latest run summary: %+v", payload.Data[0].LastRun)
+	}
+	if len(payload.Data[0].Steps) != 1 {
+		t.Fatalf("unexpected step summaries: %+v", payload.Data[0].Steps)
+	}
+	step := payload.Data[0].Steps[0]
+	if step.Type != "exec" || step.Name != "deploy" {
+		t.Fatalf("unexpected step envelope: %+v", step)
+	}
+	if len(step.TriggerWhen) != 1 || step.TriggerWhen[0] != string(triggers.Webhook) {
+		t.Fatalf("unexpected step triggerWhen: %+v", step.TriggerWhen)
+	}
+	if _, exists := step.Config["triggerWhen"]; exists {
+		t.Fatalf("triggerWhen must be exposed on the step envelope, not config: %+v", step.Config)
 	}
 }
 
@@ -125,47 +150,43 @@ func TestPipelineStepDefinitionIncludesAllManifestFields(t *testing.T) {
 		{
 			name: "mutate",
 			step: &pipelineSteps.MutateStep{
-				TriggerWhen: []string{string(pipeline.WebhookTriggerKind)},
 				Changes: []pipelineSteps.Change{{
 					File:        "services/api/compose.yaml",
 					UpdateField: "services.api.image",
 					Value:       "{{IMAGE}}",
 				}},
 			},
-			want: `{"changes":[{"file":"services/api/compose.yaml","update_field":"services.api.image","value":"{{IMAGE}}"}],"trigger_when":["ci_webhook"]}`,
+			want: `{"changes":[{"file":"services/api/compose.yaml","updateField":"services.api.image","value":"{{IMAGE}}"}]}`,
 		},
 		{
 			name: "sync",
 			step: &pipelineSteps.SyncStep{
-				TriggerWhen: []string{string(pipeline.GitChangesTriggerKind)},
-				Target:      "production",
-				Files:       []pipelineSteps.FileUpdate{{Src: "compose.yaml", Dst: "~/compose.yaml"}},
+				TargetName: "production",
+				Files:      []pipelineSteps.FileUpdate{{Src: "compose.yaml", Dst: "~/compose.yaml"}},
 			},
-			want: `{"files":[{"src":"compose.yaml","dst":"~/compose.yaml"}],"target":"production","trigger_when":["git_changes"]}`,
+			want: `{"files":[{"src":"compose.yaml","dst":"~/compose.yaml"}],"targetName":"production"}`,
 		},
 		{
 			name: "exec",
 			step: &pipelineSteps.ExecStep{
-				TriggerWhen: []string{string(pipeline.WebhookTriggerKind)},
-				Target:      "production",
-				Commands:    []string{"docker compose pull", "docker compose up -d"},
+				TargetName: "production",
+				Commands:   []string{"docker compose pull", "docker compose up -d"},
 			},
-			want: `{"commands":["docker compose pull","docker compose up -d"],"target":"production","trigger_when":["ci_webhook"]}`,
+			want: `{"commands":["docker compose pull","docker compose up -d"],"targetName":"production"}`,
 		},
 		{
 			name: "apply",
 			step: &pipelineSteps.ApplyStep{
-				TriggerWhen: []string{string(pipeline.GitChangesTriggerKind)},
-				Target:      "cluster",
-				Files:       []string{"deployment.yaml", "service.yaml"},
+				TargetName: "cluster",
+				Files:      []string{"deployment.yaml", "service.yaml"},
 			},
-			want: `{"files":["deployment.yaml","service.yaml"],"target":"cluster","trigger_when":["git_changes"]}`,
+			want: `{"files":["deployment.yaml","service.yaml"],"targetName":"cluster"}`,
 		},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			encoded, err := json.Marshal(pipelineStepDefinition(test.step))
+			encoded, err := json.Marshal(pipelineStepDefinition(pipelineSteps.StepWrapper{Step: test.step}))
 			if err != nil {
 				t.Fatalf("encode definition: %v", err)
 			}
@@ -186,7 +207,7 @@ var _ orchestrator.Orchestrator = (*systemTestOrchestrator)(nil)
 func (*systemTestOrchestrator) Start()                      {}
 func (*systemTestOrchestrator) RunIndexer()                 {}
 func (*systemTestOrchestrator) StartPoller(context.Context) {}
-func (*systemTestOrchestrator) RunPipeline(context.Context, string, pipeline.TriggerKind, map[string]string) (uint, error) {
+func (*systemTestOrchestrator) RunPipeline(context.Context, string, triggers.Kind, map[string]string) (uint, error) {
 	return 0, nil
 }
 func (*systemTestOrchestrator) PipelineExists(string) bool            { return true }
@@ -212,6 +233,9 @@ func (*systemTestPipelineStore) UpdatePipelineRunStep(context.Context, *models.P
 	return nil
 }
 func (*systemTestPipelineStore) FetchPipelineRunDetails(context.Context, string, uint) ([]models.PipelineRun, error) {
+	return nil, nil
+}
+func (*systemTestPipelineStore) FetchPipelineRunParameters(context.Context, string, uint) (map[string]string, error) {
 	return nil, nil
 }
 func (s *systemTestPipelineStore) FetchLatestPipelineRuns(context.Context, []string) (map[string]*models.PipelineRun, error) {

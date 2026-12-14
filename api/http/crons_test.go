@@ -19,6 +19,7 @@ import (
 	"github.com/kunalvirwal/shogun-cd/internal/models"
 	"github.com/kunalvirwal/shogun-cd/internal/orchestrator"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/secrets"
 	"github.com/kunalvirwal/shogun-cd/internal/target"
 	"github.com/kunalvirwal/shogun-cd/internal/utils"
@@ -56,7 +57,7 @@ func (cronRepo) InterruptDispatches(context.Context) error { return nil }
 
 type cronOrchestrator struct{}
 
-func (cronOrchestrator) RunPipeline(context.Context, string, pipeline.TriggerKind, map[string]string) (uint, error) {
+func (cronOrchestrator) RunPipeline(context.Context, string, triggers.Kind, map[string]string) (uint, error) {
 	return 1, nil
 }
 
@@ -158,10 +159,7 @@ func TestCronRunPageSize(t *testing.T) {
 			if err = json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 				t.Fatal(err)
 			}
-			want := count
-			if want > 10 {
-				want = 10
-			}
+			want := min(count, 10)
 			if len(body.Data.Runs) != want || body.Data.HasMore != (count > 10) {
 				t.Fatalf("wrong page: %+v", body.Data)
 			}

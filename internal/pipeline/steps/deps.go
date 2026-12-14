@@ -1,10 +1,10 @@
 package pipelineSteps
 
 import (
-	"regexp"
-	"strings"
+	"context"
 
 	"github.com/kunalvirwal/shogun-cd/internal/git"
+	"github.com/kunalvirwal/shogun-cd/internal/interpolate"
 	"github.com/kunalvirwal/shogun-cd/internal/secrets"
 	"github.com/kunalvirwal/shogun-cd/internal/sshclient"
 	"github.com/kunalvirwal/shogun-cd/internal/target"
@@ -19,24 +19,19 @@ type StepDeps struct {
 	GitService    git.GitService
 	SecretService secrets.SecretService
 	Targets       map[string]*target.Target
+	Functions     map[string]Function
+	Params        map[string]string
 	TriggerValues map[string]string
+	RunParameters map[string]string
 	SSHManager    sshclient.SSHManager
 }
 
-// InterpolateVariables replaces {{...}} patterns in the input string with values from the variables map
-func InterpolateVariables(input string, variables map[string]string) string {
-	re := regexp.MustCompile(`\{\{([A-Za-z_][A-Za-z0-9_]*)\}\}`)
-
-	return re.ReplaceAllStringFunc(input, func(match string) string {
-		// Extract the key from {{KEY}}
-		key := strings.TrimSpace(match[2 : len(match)-2])
-
-		// Look up the value in the variables map
-		if value, exists := variables[key]; exists {
-			return value
-		}
-
-		// If not found, return the original placeholder
-		return match
-	})
+func (deps *StepDeps) ResolveString(ctx context.Context, input string) (string, error) {
+	// CAUTION: Beware of the order of sources for resolution.
+	return interpolate.ResolveString(ctx, input,
+		interpolate.FuncSource("secrets", deps.SecretService.FetchSecret),
+		interpolate.MapSource("params", deps.Params),
+		interpolate.MapSource("payload", deps.TriggerValues),
+		interpolate.MapSource("run", deps.RunParameters),
+	)
 }

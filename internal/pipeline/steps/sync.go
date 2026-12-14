@@ -2,10 +2,12 @@ package pipelineSteps
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/kunalvirwal/shogun-cd/internal/target"
 	"github.com/pkg/sftp"
@@ -14,9 +16,8 @@ import (
 // ExecSteps are only valid for target type server
 
 type SyncStep struct {
-	TriggerWhen []string     `yaml:"trigger_when,omitempty"`
-	Target      string       `yaml:"target"` // [TODO]: change this to pointer if needed
-	Files       []FileUpdate `yaml:"files"`
+	TargetName string       `yaml:"targetName"` // [TODO]: change this to pointer if needed
+	Files      []FileUpdate `yaml:"files"`
 }
 
 type FileUpdate struct {
@@ -28,12 +29,17 @@ func (*SyncStep) Type() string {
 	return SyncType
 }
 
-func (ss *SyncStep) TriggerKinds() []string {
-	return ss.TriggerWhen
+func (ss *SyncStep) TargetInstance() string {
+	return ss.TargetName
 }
 
-func (ss *SyncStep) TargetInstance() string {
-	return ss.Target
+func (ss *SyncStep) Validate() error {
+	if ss.TargetName == "" {
+		return errors.New("sync target cannot be empty")
+	}
+
+	return nil
+
 }
 
 func (ss *SyncStep) Execute(ctx context.Context, deps *StepDeps) (string, error) {
@@ -41,44 +47,47 @@ func (ss *SyncStep) Execute(ctx context.Context, deps *StepDeps) (string, error)
 	defer deps.GitService.UnlockRepo()
 
 	var output string
-	// Validate target
-	targetInstance, exists := deps.Targets[ss.Target]
-	if !exists {
-		return deps.Logger.LogShogunError(output, "Target not found: %s", ss.Target)
-	}
-	if targetInstance.Metadata.Type != target.ServerType {
-		return deps.Logger.LogShogunError(output, "Sync step can only be executed on server type targets. Target %s is of type %s", ss.Target, targetInstance.Metadata.Type)
+	targetName, err := deps.ResolveString(ctx, ss.TargetName)
+	if err != nil {
+		return deps.Logger.LogShogunError(output, "Failed to resolve variable(s) in the targetName %s: %v", ss.TargetName, err)
 	}
 
-	client, err := deps.SSHManager.GetClient(ss.Target)
+	// Validate target
+	targetInstance, exists := deps.Targets[strings.ToLower(targetName)]
+	if !exists {
+		return deps.Logger.LogShogunError(output, "Target not found: %s", targetName)
+	}
+	if targetInstance.Metadata.Type != target.ServerType {
+		return deps.Logger.LogShogunError(output, "Sync step can only be executed on server type targets. Target %s is of type %s", targetName, targetInstance.Metadata.Type)
+	}
+
+	client, err := deps.SSHManager.GetClient(targetInstance.Metadata.Name)
 	// No client or dead client, create a new one
 	if err != nil {
 		sshkey, err := deps.SecretService.FetchSecret(ctx, targetInstance.Spec.AccessSecret)
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to fetch secret for target %s: %v", ss.Target, err)
+			return deps.Logger.LogShogunError(output, "Failed to fetch secret for target %s: %v", targetName, err)
 		}
 		client, err = deps.SSHManager.NewClient(targetInstance.Metadata.Name, targetInstance.Spec.Host, targetInstance.Spec.Port, targetInstance.Spec.User, []byte(sshkey))
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to create SSH client for target %s: %v", ss.Target, err)
+			return deps.Logger.LogShogunError(output, "Failed to create SSH client for target %s: %v", targetName, err)
 		}
 	}
 
 	sftpclient, err := sftp.NewClient(client)
 	if err != nil {
-		return deps.Logger.LogShogunError(output, "Failed to create SFTP client for target %s: %v", ss.Target, err)
+		return deps.Logger.LogShogunError(output, "Failed to create SFTP client for target %s: %v", targetName, err)
 	}
 	defer sftpclient.Close()
 
 	for _, file := range ss.Files {
-		src := InterpolateVariables(file.Src, deps.TriggerValues)
-		src, err = deps.SecretService.ResolveSecrets(ctx, src)
+		src, err := deps.ResolveString(ctx, file.Src)
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to resolve secrets for source path %s: %v", file.Src, err)
+			return deps.Logger.LogShogunError(output, "Failed to resolve variable(s) for source path %s: %v", file.Src, err)
 		}
-		dst := InterpolateVariables(file.Dst, deps.TriggerValues)
-		dst, err = deps.SecretService.ResolveSecrets(ctx, dst)
+		dst, err := deps.ResolveString(ctx, file.Dst)
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to resolve secrets for destination path %s: %v", file.Dst, err)
+			return deps.Logger.LogShogunError(output, "Failed to resolve variable(s) for destination path %s: %v", file.Dst, err)
 		}
 
 		srcFile, err := os.Open(filepath.Join(deps.GitService.GetRepoRoot(), src))

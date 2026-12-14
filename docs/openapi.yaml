@@ -691,7 +691,7 @@ paths:
     post:
       tags: [admin/pipeline]
       summary: Start a UI Pipeline Run
-      description: Start an enabled pipeline that declares the `ui_trigger` trigger. The request requires an administrator JWT.
+      description: Start an enabled pipeline that declares the `UITrigger` trigger. The request requires an administrator JWT.
       security:
         - BearerAuth: []
       parameters:
@@ -738,7 +738,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: Pipeline is disabled or does not declare ui_trigger
+          description: Pipeline is disabled or does not declare UITrigger
           content:
             application/json:
               schema:
@@ -853,11 +853,11 @@ components:
       required: [name, pipeline, schedule, payload, enabled]
       properties:
         name: { type: string, maxLength: 100 }
-        pipeline: { type: string, description: Indexed pipeline declaring cron_trigger }
+        pipeline: { type: string, description: Indexed pipeline declaring CronTrigger }
         schedule: { type: string, description: Five-field cron expression. No timezone overrides. }
         payload:
           type: object
-          description: 'String values may contain {{SECRET_NAME}} references. Resolved at dispatch; history stores references. Resolution failures are recorded without retries.'
+          description: 'String values may contain {{secrets.SECRET_NAME}} references (resolved at dispatch) and {{run.run_number}} references (resolved when the pipeline run starts). History stores references. Resolution failures are recorded without retries.'
           additionalProperties: { type: string }
         enabled: { type: boolean }
     LoginInput:
@@ -1044,7 +1044,7 @@ components:
       properties:
         type:
           type: string
-          enum: [ci_webhook, git_changes, ui_trigger, cron_trigger]
+          enum: [Webhook, GitChanges, UITrigger, CronTrigger]
         paths:
           type: array
           items:
@@ -1059,12 +1059,15 @@ components:
           minimum: 0
         type:
           type: string
-          enum: [mutate, sync, exec, apply]
-        trigger_when:
+          enum: [mutate, sync, exec, apply, function]
+        name:
+          type: string
+          description: Optional step label from the manifest envelope.
+        triggerWhen:
           type: array
           items:
             type: string
-            enum: [ci_webhook, git_changes, ui_trigger, cron_trigger]
+            enum: [Webhook, GitChanges, UITrigger, CronTrigger]
         target:
           type: string
         config:
@@ -1072,15 +1075,10 @@ components:
 
     PipelineStepConfig:
       type: object
-      description: Unresolved, read-only values from the step manifest. Placeholders are returned without resolving webhook values or secrets.
+      description: Unresolved, read-only type-specific values from the step manifest. Envelope fields (name, triggerWhen) are exposed on PipelineStepSummary. Placeholders are returned without resolving webhook values or secrets.
       additionalProperties: true
       properties:
-        trigger_when:
-          type: array
-          items:
-            type: string
-            enum: [ci_webhook, git_changes, ui_trigger, cron_trigger]
-        target:
+        targetName:
           type: string
         files:
           type: array
@@ -1109,12 +1107,12 @@ components:
 
     PipelineMutateStepDTO:
       type: object
-      description: Dedicated object because each mutate entry contains file, update_field, and value fields.
-      required: [file, update_field, value]
+      description: Dedicated object because each mutate entry contains file, updateField, and value fields.
+      required: [file, updateField, value]
       properties:
         file:
           type: string
-        update_field:
+        updateField:
           type: string
         value:
           type: string
@@ -1193,7 +1191,7 @@ components:
           type: integer
         access_secret:
           type: string
-          description: Name of the secret referenced by the target's access-key-secret field. The secret value is never returned.
+          description: Name of the secret referenced by the target's accessKeySecret field. The secret value is never returned.
 
     TargetListResponse:
       type: object

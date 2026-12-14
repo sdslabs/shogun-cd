@@ -22,14 +22,14 @@ function mount(path = "/crons") {
   return { ...view, client }
 }
 
-const pipeline = { name: "deploy", enabled: true, triggers: [{ type: "cron_trigger" }], steps: [] }
+const pipeline = { name: "deploy", enabled: true, triggers: [{ type: "CronTrigger" }], steps: [] }
 beforeEach(() => {
   mocks.role = "user"
   mocks.request.mockReset()
   mocks.pipelines.mockReset().mockResolvedValue([pipeline])
   mocks.request.mockImplementation(async (path: string, options?: { method?: string; body?: unknown }) => {
     if (options?.method === "POST" || options?.method === "PATCH") return { id: 7, ...options.body as object }
-    if (path === "/crons") return { timezone: "Asia/Kolkata", crons: [{ id: 7, name: "Nightly", pipeline: "deploy", schedule: "0 2 * * *", payload: { TOKEN: "{{DEPLOY_TOKEN}}" }, enabled: true, next_run: "2026-10-29T20:30:00Z" }] }
+    if (path === "/crons") return { timezone: "Asia/Kolkata", crons: [{ id: 7, name: "Nightly", pipeline: "deploy", schedule: "0 2 * * *", payload: { TOKEN: "{{secrets.DEPLOY_TOKEN}}" }, enabled: true, next_run: "2026-10-29T20:30:00Z" }] }
     return { has_more: false, runs: [{ id: 8, cron_id: 7, pipeline: "deploy", scheduled_at: "2026-10-28T20:30:00Z", status: "failed", error: "pipeline is disabled" }, { id: 9, cron_id: 7, pipeline: "deploy", scheduled_at: "2026-10-29T20:30:00Z", status: "started", pipeline_run_id: 42, pipeline_run: { status: "succeeded" } }] }
   })
   HTMLElement.prototype.scrollIntoView = vi.fn()
@@ -46,7 +46,7 @@ describe("Cron dashboard pages", () => {
     expect(screen.getByRole("link", { name: "View pipeline run" })).toHaveAttribute("href", "/pipelines/deploy/runs/42?cron=7")
     expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument()
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
-    expect(screen.queryByText("{{DEPLOY_TOKEN}}")).not.toBeInTheDocument()
+    expect(screen.queryByText("{{secrets.DEPLOY_TOKEN}}")).not.toBeInTheDocument()
   })
 
   it("preserves old history links by redirecting them to the dedicated page", async () => {
@@ -59,30 +59,30 @@ describe("Cron dashboard pages", () => {
     mocks.role = "admin"
     mount()
     fireEvent.click(await screen.findByRole("button", { name: "Pause" }))
-    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/admin/crons/7", expect.objectContaining({ method: "PATCH", body: expect.objectContaining({ enabled: false, payload: { TOKEN: "{{DEPLOY_TOKEN}}" } }) })))
+    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/admin/crons/7", expect.objectContaining({ method: "PATCH", body: expect.objectContaining({ enabled: false, payload: { TOKEN: "{{secrets.DEPLOY_TOKEN}}" } }) })))
   })
 
   it("opens admin settings as an inline form with editable name/value rows", async () => {
     mocks.role = "admin"
     mount("/crons/7")
     fireEvent.click(await screen.findByRole("link", { name: "Settings" }))
-    expect(await screen.findByDisplayValue("{{DEPLOY_TOKEN}}")).toBeInTheDocument()
+    expect(await screen.findByDisplayValue("{{secrets.DEPLOY_TOKEN}}")).toBeInTheDocument()
     expect(screen.getByLabelText("Cron name")).toHaveValue("Nightly")
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText("Cron name"), { target: { value: "Updated nightly" } })
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
-    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/admin/crons/7", expect.objectContaining({ body: expect.objectContaining({ name: "Updated nightly", payload: { TOKEN: "{{DEPLOY_TOKEN}}" } }) })))
+    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/admin/crons/7", expect.objectContaining({ body: expect.objectContaining({ name: "Updated nightly", payload: { TOKEN: "{{secrets.DEPLOY_TOKEN}}" } }) })))
   })
 
-  it("shows all pipelines and explains why a pipeline needs cron_trigger", async () => {
+  it("shows all pipelines and explains why a pipeline needs CronTrigger", async () => {
     mocks.role = "admin"
-    mocks.pipelines.mockResolvedValue([{ ...pipeline, name: "webhook-only", triggers: [{ type: "ci_webhook" }] }])
+    mocks.pipelines.mockResolvedValue([{ ...pipeline, name: "webhook-only", triggers: [{ type: "Webhook" }] }])
     mount("/crons/new")
-    expect(await screen.findByText("No pipelines declare cron_trigger yet")).toBeInTheDocument()
+    expect(await screen.findByText("No pipelines declare CronTrigger yet")).toBeInTheDocument()
     const user = userEvent.setup()
     await user.click(screen.getByRole("combobox", { name: "Pipeline" }))
     await user.click(screen.getByRole("option", { name: /webhook-only/ }))
-    expect(screen.getByText("webhook-only needs cron_trigger")).toBeInTheDocument()
+    expect(screen.getByText("webhook-only needs CronTrigger")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Create cron" })).toBeDisabled()
   })
 
@@ -97,9 +97,9 @@ describe("Cron dashboard pages", () => {
     await user.click(screen.getByRole("option", { name: /deploy/ }))
     await user.click(screen.getByRole("button", { name: "Add runtime value" }))
     fireEvent.change(screen.getByPlaceholderText("Variable name"), { target: { value: "TOKEN" } })
-    fireEvent.change(screen.getByPlaceholderText("Value or {{SECRET_NAME}}"), { target: { value: "{{DEPLOY_TOKEN}}" } })
+    fireEvent.change(screen.getByPlaceholderText("Value or {{secrets.SECRET_NAME}}"), { target: { value: "{{secrets.DEPLOY_TOKEN}}" } })
     await user.click(screen.getByRole("button", { name: "Create cron" }))
-    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/admin/crons", { method: "POST", body: { name: "Cleanup", pipeline: "deploy", schedule: "0 2 * * *", payload: { TOKEN: "{{DEPLOY_TOKEN}}" }, enabled: true } }))
+    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/admin/crons", { method: "POST", body: { name: "Cleanup", pipeline: "deploy", schedule: "0 2 * * *", payload: { TOKEN: "{{secrets.DEPLOY_TOKEN}}" }, enabled: true } }))
   })
 
   it("allows at most five unnamed rows and frees a slot when a row is named or removed", async () => {
@@ -127,20 +127,20 @@ describe("Cron dashboard pages", () => {
   it("omits unnamed rows from the request while keeping named rows with empty values", async () => {
     mocks.role = "admin"
     mount("/crons/7?tab=settings")
-    await screen.findByDisplayValue("{{DEPLOY_TOKEN}}")
+    await screen.findByDisplayValue("{{secrets.DEPLOY_TOKEN}}")
     const add = screen.getByRole("button", { name: "Add runtime value" })
     for (let i = 0; i < 3; i++) fireEvent.click(add)
     fireEvent.change(screen.getAllByPlaceholderText("Variable name")[1], { target: { value: "   " } })
-    fireEvent.change(screen.getAllByPlaceholderText("Value or {{SECRET_NAME}}")[1], { target: { value: "ignored without a name" } })
+    fireEvent.change(screen.getAllByPlaceholderText("Value or {{secrets.SECRET_NAME}}")[1], { target: { value: "ignored without a name" } })
     fireEvent.change(screen.getAllByPlaceholderText("Variable name")[3], { target: { value: "EMPTY_VALUE" } })
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
-    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/admin/crons/7", expect.objectContaining({ method: "PATCH", body: expect.objectContaining({ payload: { TOKEN: "{{DEPLOY_TOKEN}}", EMPTY_VALUE: "" } }) })))
+    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/admin/crons/7", expect.objectContaining({ method: "PATCH", body: expect.objectContaining({ payload: { TOKEN: "{{secrets.DEPLOY_TOKEN}}", EMPTY_VALUE: "" } }) })))
   })
 
   it("saves an empty payload when every runtime row is unnamed", async () => {
     mocks.role = "admin"
     mount("/crons/7?tab=settings")
-    await screen.findByDisplayValue("{{DEPLOY_TOKEN}}")
+    await screen.findByDisplayValue("{{secrets.DEPLOY_TOKEN}}")
     fireEvent.change(screen.getByPlaceholderText("Variable name"), { target: { value: "" } })
     fireEvent.click(screen.getByRole("button", { name: "Add runtime value" }))
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
@@ -150,7 +150,7 @@ describe("Cron dashboard pages", () => {
   it("rejects duplicate payload keys instead of silently overwriting a value", async () => {
     mocks.role = "admin"
     mount("/crons/7?tab=settings")
-    await screen.findByDisplayValue("{{DEPLOY_TOKEN}}")
+    await screen.findByDisplayValue("{{secrets.DEPLOY_TOKEN}}")
     fireEvent.click(screen.getByRole("button", { name: "Add runtime value" }))
     fireEvent.change(screen.getAllByPlaceholderText("Variable name")[1], { target: { value: "TOKEN" } })
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
@@ -216,7 +216,7 @@ describe("Cron dashboard pages", () => {
     const original = mocks.request.getMockImplementation()!
     mocks.request.mockImplementation(async (path: string, options?: unknown) => {
       if (path === "/crons") return { timezone: "Asia/Kolkata", crons: [] }
-      if (path === "/crons/7") return { id: 7, name: "Archived nightly", pipeline: "deploy", schedule: "0 2 * * *", enabled: false, deleted_at: "2026-10-29T06:00:00Z", ...(role === "admin" ? { payload: { TOKEN: "{{DEPLOY_TOKEN}}" } } : {}) }
+      if (path === "/crons/7") return { id: 7, name: "Archived nightly", pipeline: "deploy", schedule: "0 2 * * *", enabled: false, deleted_at: "2026-10-29T06:00:00Z", ...(role === "admin" ? { payload: { TOKEN: "{{secrets.DEPLOY_TOKEN}}" } } : {}) }
       return original(path, options)
     })
     mount("/crons/7")
@@ -227,10 +227,10 @@ describe("Cron dashboard pages", () => {
     expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Resume" })).not.toBeInTheDocument()
     if (role === "admin") {
-      expect(screen.getByText("{{DEPLOY_TOKEN}}")).toBeInTheDocument()
+      expect(screen.getByText("{{secrets.DEPLOY_TOKEN}}")).toBeInTheDocument()
       expect(screen.getByRole("button", { name: "Permanently delete" })).toBeInTheDocument()
     } else {
-      expect(screen.queryByText("{{DEPLOY_TOKEN}}")).not.toBeInTheDocument()
+      expect(screen.queryByText("{{secrets.DEPLOY_TOKEN}}")).not.toBeInTheDocument()
       expect(screen.queryByRole("button", { name: "Permanently delete" })).not.toBeInTheDocument()
     }
   })

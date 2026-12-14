@@ -2,6 +2,7 @@ package pipelineSteps
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,13 +13,12 @@ import (
 )
 
 type MutateStep struct {
-	TriggerWhen []string `yaml:"trigger_when,omitempty"`
-	Changes     []Change `yaml:"changes"`
+	Changes []Change `yaml:"changes"`
 }
 
 type Change struct {
 	File        string `yaml:"file"`
-	UpdateField string `yaml:"update_field"`
+	UpdateField string `yaml:"updateField"`
 	Value       string `yaml:"value"`
 }
 
@@ -26,8 +26,20 @@ func (*MutateStep) Type() string {
 	return MutateType
 }
 
-func (ms *MutateStep) TriggerKinds() []string {
-	return ms.TriggerWhen
+func (ms *MutateStep) Validate() error {
+	for _, change := range ms.Changes {
+		if change.File == "" {
+			return errors.New("mutate file cannot be empty")
+		}
+		if !strings.HasSuffix(change.File, ".yaml") && !strings.HasSuffix(change.File, ".yml") {
+			return errors.New("mutate file must have .yaml or .yml extension")
+		}
+		if change.UpdateField == "" {
+			return errors.New("mutate updateField cannot be empty")
+		}
+	}
+
+	return nil
 }
 
 // Only POSIX compliant
@@ -50,15 +62,13 @@ func (ms *MutateStep) Execute(ctx context.Context, deps *StepDeps) (string, erro
 			return deps.Logger.LogShogunError(output, "Failed to parse YAML file %s: %v", change.File, err)
 		}
 
-		change.Value = InterpolateVariables(change.Value, deps.TriggerValues)
-		change.Value, err = deps.SecretService.ResolveSecrets(ctx, change.Value)
+		change.Value, err = deps.ResolveString(ctx, change.Value)
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to resolve secret(s) in the string  %s: %v", change.Value, err)
+			return deps.Logger.LogShogunError(output, "Failed to resolve variable(s) in the string  %s: %v", change.Value, err)
 		}
-		change.UpdateField = InterpolateVariables(change.UpdateField, deps.TriggerValues)
-		change.UpdateField, err = deps.SecretService.ResolveSecrets(ctx, change.UpdateField)
+		change.UpdateField, err = deps.ResolveString(ctx, change.UpdateField)
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to resolve secret(s) in the string  %s: %v", change.UpdateField, err)
+			return deps.Logger.LogShogunError(output, "Failed to resolve variable(s) in the string  %s: %v", change.UpdateField, err)
 		}
 
 		fieldPath := strings.Split(change.UpdateField, ".")

@@ -31,23 +31,25 @@ Shogun-CD clones your manifest repository and looks for `Pipeline` and `Target` 
 This pipeline sends a Compose file to a server and restarts the application when the API changes.
 
 ```yaml
-apiVersion: shogun.dev/v1
+apiVersion: shogun.dev/v2
 kind: Pipeline
 metadata:
   name: deploy-api
-  enabled: true
 spec:
+  enabled: true
   triggers:
-    - type: git_changes
+    - type: GitChanges
       paths: ["services/api/**"]
   steps:
-    - sync:
-        target: prod-api
+    - name: sync-compose
+      sync:
+        targetName: prod-api
         files:
           - src: services/api/compose.yaml
             dst: ~/api/docker-compose.yaml
-    - exec:
-        target: prod-api
+    - name: restart-api
+      exec:
+        targetName: prod-api
         commands:
           - cd ~/api
           - docker compose up -d

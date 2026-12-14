@@ -21,24 +21,24 @@ export type PipelineRunStatus = "queued" | "running" | "succeeded" | "failed" | 
 export type StepStatus = "in_progress" | "succeeded" | "failed" | "skipped"
 
 export interface PipelineTrigger {
-  type: "ci_webhook" | "git_changes" | "ui_trigger" | string
+  type: "Webhook" | "GitChanges" | "UITrigger" | string
   paths?: string[]
 }
 
 export interface PipelineStepSummary {
   index: number
-  type: "mutate" | "sync" | "exec" | "apply" | string
-  trigger_when?: string[]
+  type: "mutate" | "sync" | "exec" | "apply" | "call" | string
+  name?: string
+  triggerWhen?: string[]
   target?: string
   config: PipelineStepConfig
 }
 
 export interface PipelineStepConfig {
-  trigger_when?: string[]
-  target?: string
+  targetName?: string
   files?: Array<string | { src: string; dst: string }>
   commands?: string[]
-  changes?: Array<{ file: string; update_field: string; value: string }>
+  changes?: Array<{ file: string; updateField: string; value: string }>
   [field: string]: unknown
 }
 

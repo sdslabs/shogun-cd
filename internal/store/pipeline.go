@@ -2,10 +2,12 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/kunalvirwal/shogun-cd/internal/models"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type PipelineStore interface {
@@ -15,7 +17,12 @@ type PipelineStore interface {
 	UpdatePipelineRunStep(ctx context.Context, in *models.PipelineRunStep) error
 	FetchPipelineRunDetails(ctx context.Context, pipeline string, runID uint) ([]models.PipelineRun, error)
 	FetchLatestPipelineRuns(ctx context.Context, pipelines []string) (map[string]*models.PipelineRun, error)
+	FetchPipelineRunParameters(ctx context.Context, pipeline string, runID uint) (map[string]string, error)
 }
+
+const (
+	runNumberLabel = "run_number"
+)
 
 // FetchLatestPipelineRuns returns at most one run per pipeline. Run IDs are
 // monotonically increasing, so selecting the greatest ID per pipeline gives
@@ -64,23 +71,50 @@ func (p *pipelineStore) CreatePipelineRun(ctx context.Context, in *models.Pipeli
 		return ctx.Err()
 	}
 
-	// A cron dispatch must never persist a pipeline run without its history link.
-	if cronRunID, ok := ctx.Value(models.CronRunContextKey{}).(uint); ok {
-		return p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-			if err := tx.Create(in).Error; err != nil {
-				return err
-			}
-			result := tx.Model(&models.CronRun{}).Where("id = ? AND status = ? AND pipeline_run_id IS NULL", cronRunID, "dispatching").Updates(map[string]any{"status": "started", "pipeline_run_id": in.ID})
+	cronRunID, isCronDispatch := ctx.Value(models.CronRunContextKey{}).(uint)
+
+	return p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// pipeline exists
+		if err := gorm.G[models.Pipeline](tx, clause.OnConflict{DoNothing: true}).
+			Create(ctx, &models.Pipeline{Name: in.Pipeline}); err != nil {
+			return err
+		}
+
+		// lock the row for race conditions
+		pipeline, err := gorm.G[models.Pipeline](tx, clause.Locking{Strength: "UPDATE"}).
+			Where(&models.Pipeline{Name: in.Pipeline}).
+			First(ctx)
+		if err != nil {
+			return err
+		}
+
+		in.RunNumber = pipeline.NextRunNumber
+
+		if _, err := gorm.G[models.Pipeline](tx).
+			Where(&models.Pipeline{Name: in.Pipeline}).
+			Update(ctx, models.PipelineColNextRunNumber, pipeline.NextRunNumber+1); err != nil {
+			return err
+		}
+
+		if err := gorm.G[models.PipelineRun](tx).Create(ctx, in); err != nil {
+			return err
+		}
+
+		// A cron dispatch must never persist a pipeline run without its history link.
+		if isCronDispatch {
+			result := tx.Model(&models.CronRun{}).
+				Where("id = ? AND status = ? AND pipeline_run_id IS NULL", cronRunID, "dispatching").
+				Updates(map[string]any{"status": "started", "pipeline_run_id": in.ID})
 			if result.Error != nil {
 				return result.Error
 			}
 			if result.RowsAffected != 1 {
 				return fmt.Errorf("cron start attempt is no longer dispatchable")
 			}
-			return nil
-		})
-	}
-	return gorm.G[models.PipelineRun](p.db).Create(ctx, in)
+		}
+
+		return nil
+	})
 }
 
 func (p *pipelineStore) UpdatePipelineRun(ctx context.Context, in *models.PipelineRun) error {
@@ -144,7 +178,7 @@ func (p *pipelineStore) FetchPipelineRunDetails(ctx context.Context, pipeline st
 			return nil
 		}).
 		Where(&filter).
-		Order(fmt.Sprintf("%v desc", models.PipelineRunStepColStartedAt)).
+		Order(fmt.Sprintf("%v desc", models.PipelineRunColStartedAt)).
 		Find(ctx)
 
 	if err != nil {
@@ -156,4 +190,25 @@ func (p *pipelineStore) FetchPipelineRunDetails(ctx context.Context, pipeline st
 	}
 
 	return runs, nil
+}
+
+func (p *pipelineStore) FetchPipelineRunParameters(ctx context.Context, pipeline string, runID uint) (map[string]string, error) {
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+
+	run, err := gorm.G[models.PipelineRun](p.db).
+		Select(models.PipelineRunColRunNumber).
+		Where(&models.PipelineRun{Pipeline: pipeline, ID: runID}).
+		Take(ctx)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrRecordNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]string{
+		runNumberLabel: fmt.Sprint(run.RunNumber),
+	}, nil
 }

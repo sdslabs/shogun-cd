@@ -5,13 +5,15 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/kunalvirwal/shogun-cd/internal/interpolate"
 	"github.com/kunalvirwal/shogun-cd/internal/models"
 	pipelineSteps "github.com/kunalvirwal/shogun-cd/internal/pipeline/steps"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 	"github.com/kunalvirwal/shogun-cd/internal/sshclient"
 	"github.com/kunalvirwal/shogun-cd/internal/target"
 )
 
-func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger TriggerKind, targets map[string]*target.Target, triggerValues map[string]string) (success bool) {
+func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger triggers.Kind, targets map[string]*target.Target, functions map[string]pipelineSteps.Function, triggerValues map[string]string) (success bool) {
 	ctx := context.Background()
 	defer func() {
 		if err := p.finishPipelineRun(ctx, runID, success); err != nil {
@@ -20,7 +22,7 @@ func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger Trigge
 	}()
 
 	// Keep a defensive enabled check even though the orchestrator validates before creating a run.
-	if !pipeline.Metadata.Enabled {
+	if !pipeline.Spec.Enabled {
 		p.logger.LogInfo("Pipeline %s is disabled; skipping execution", pipeline.Metadata.Name)
 		return false
 	}
@@ -34,13 +36,31 @@ func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger Trigge
 		return false
 	}
 
+	runParameters, err := p.store.FetchPipelineRunParameters(ctx, pipeline.Metadata.Name, runID)
+	if err != nil {
+		p.logger.LogNewError("Failed to fetch parameters for pipeline run %d: %v", runID, err)
+		return false
+	}
+
+	// Trigger values are resolved in two stages: cron secrets at dispatch (so a missing
+	// secret fails before a run exists) and run values here, once the run number is known.
+	triggerValues, err = interpolate.ResolveMap(ctx, triggerValues,
+		interpolate.MapSource("run", runParameters),
+	)
+	if err != nil {
+		p.logger.LogNewError("Failed to resolve run values in trigger values for run %d: %v", runID, err)
+		return false
+	}
+
 	deps := &pipelineSteps.StepDeps{
 		PipelineName:  pipeline.Metadata.Name,
 		Logger:        p.logger,
 		GitService:    p.gitService,
 		SecretService: p.secretService,
 		Targets:       targets,
+		Functions:     functions,
 		TriggerValues: triggerValues,
+		RunParameters: runParameters,
 		SSHManager:    sshclient.NewSSHManager(),
 	}
 
@@ -54,8 +74,8 @@ func (p *Service) ExecutePipeline(runID uint, pipeline *Pipeline, trigger Trigge
 
 		step := sw.Step
 
-		if !pipelineSteps.ShouldRunForTrigger(step, string(trigger)) {
-			output = p.logger.LogShogunInfo(output, "Skipping step %d because its trigger_when list does not include pipeline trigger '%s'", i+1, string(trigger))
+		if !pipelineSteps.ShouldRunForTrigger(sw, trigger) {
+			output = p.logger.LogShogunInfo(output, "Skipping step %d because its triggerWhen list does not include pipeline trigger '%s'", i+1, string(trigger))
 			continue
 		}
 

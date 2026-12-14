@@ -6,6 +6,7 @@ import (
 
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/kunalvirwal/shogun-cd/internal/pipeline"
+	"github.com/kunalvirwal/shogun-cd/internal/pipeline/triggers"
 )
 
 func (o *orchestrator) Start() {
@@ -62,7 +63,7 @@ func (o *orchestrator) Start() {
 				}
 				// Run matched pipelines
 				for _, p := range triggeredPipelines {
-					if _, err := o.RunPipeline(ctx, p.Metadata.Name, pipeline.GitChangesTriggerKind, nil); err != nil {
+					if _, err := o.RunPipeline(ctx, p.Metadata.Name, triggers.GitChanges, nil); err != nil {
 						o.logger.LogNewError("Failed to start pipeline %s: %v", p.Metadata.Name, err)
 					}
 				}
@@ -97,9 +98,9 @@ func (o *orchestrator) StartPoller(ctx context.Context) {
 }
 
 // gitChangesTriggerIndex finds the Git trigger regardless of declaration order.
-func gitChangesTriggerIndex(triggers []pipeline.Trigger) int {
-	for i, trigger := range triggers {
-		if trigger.Type == string(pipeline.GitChangesTriggerKind) {
+func gitChangesTriggerIndex(trigs []pipeline.Trigger) int {
+	for i, trig := range trigs {
+		if trig.Type == triggers.GitChanges {
 			return i
 		}
 	}

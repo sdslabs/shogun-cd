@@ -2,6 +2,7 @@ package pipelineSteps
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -14,44 +15,57 @@ import (
 const delimiter = "SHOGUN_CMD_DELIMITER"
 
 type ExecStep struct {
-	TriggerWhen []string `yaml:"trigger_when,omitempty"`
-	Target      string   `yaml:"target"` // [TODO]: change this to pointer if needed
-	Commands    []string `yaml:"commands"`
+	TargetName string   `yaml:"targetName"` // [TODO]: change this to pointer if needed
+	Commands   []string `yaml:"commands"`
 }
 
 func (*ExecStep) Type() string {
 	return ExecType
 }
 
-func (es *ExecStep) TriggerKinds() []string {
-	return es.TriggerWhen
+func (es *ExecStep) TargetInstance() string {
+	return es.TargetName
 }
 
-func (es *ExecStep) TargetInstance() string {
-	return es.Target
+func (es *ExecStep) Validate() error {
+	if es.TargetName == "" {
+		return errors.New("exec target cannot be empty")
+	}
+
+	if len(es.Commands) == 0 {
+		return errors.New("exec commands cannot be empty")
+	}
+
+	return nil
 }
 
 func (es *ExecStep) Execute(ctx context.Context, deps *StepDeps) (string, error) {
 	var output string
 	// Validate target
-	targetInstance, exists := deps.Targets[es.Target]
-	if !exists {
-		return deps.Logger.LogShogunError(output, "Target not found: %s", es.Target)
-	}
-	if targetInstance.Metadata.Type != target.ServerType {
-		return deps.Logger.LogShogunError(output, "Exec step can only be executed on server type targets. Target %s is of type %s", es.Target, targetInstance.Metadata.Type)
+	targetName, err := deps.ResolveString(ctx, es.TargetName)
+	if err != nil {
+		return deps.Logger.LogShogunError(output, "Failed to resolve variable(s) in the targetName %s: %v", es.TargetName, err)
 	}
 
-	client, err := deps.SSHManager.GetClient(es.Target)
+	targetInstance, exists := deps.Targets[strings.ToLower(targetName)]
+	if !exists {
+		return deps.Logger.LogShogunError(output, "Target not found: %s", targetName)
+	}
+
+	if targetInstance.Metadata.Type != target.ServerType {
+		return deps.Logger.LogShogunError(output, "Exec step can only be executed on server type targets. Target %s is of type %s", targetName, targetInstance.Metadata.Type)
+	}
+
+	client, err := deps.SSHManager.GetClient(targetInstance.Metadata.Name)
 	// No client or dead client, create a new one
 	if err != nil {
 		sshkey, err := deps.SecretService.FetchSecret(ctx, targetInstance.Spec.AccessSecret)
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to fetch secret for target %s: %v", es.Target, err)
+			return deps.Logger.LogShogunError(output, "Failed to fetch secret for target %s: %v", targetName, err)
 		}
 		client, err = deps.SSHManager.NewClient(targetInstance.Metadata.Name, targetInstance.Spec.Host, targetInstance.Spec.Port, targetInstance.Spec.User, []byte(sshkey))
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to create SSH client for target %s: %v", es.Target, err)
+			return deps.Logger.LogShogunError(output, "Failed to create SSH client for target %s: %v", targetName, err)
 		}
 	}
 
@@ -60,23 +74,24 @@ func (es *ExecStep) Execute(ctx context.Context, deps *StepDeps) (string, error)
 	prompt := targetInstance.Spec.User + "@" + targetInstance.Spec.Host + "$ " + delimiter
 	script.WriteString("set -eu\n")
 	for i, cmd := range es.Commands {
-
-		cmd = InterpolateVariables(cmd, deps.TriggerValues)
-		cmd, err = deps.SecretService.ResolveSecrets(ctx, cmd)
+		cmd, err = deps.ResolveString(ctx, cmd)
 		if err != nil {
-			return deps.Logger.LogShogunError(output, "Failed to resolve secret(s) in the string  %s: %v", cmd, err)
+			return deps.Logger.LogShogunError(output, "Failed to resolve variable(s) in the string  %s: %v", cmd, err)
 		}
 
-		script.WriteString("echo \"" + prompt + " " + fmt.Sprint(i) + "\"")
+		script.WriteString("echo \"")
+		script.WriteString(prompt)
+		script.WriteString(" ")
+		fmt.Fprint(&script, i)
+		script.WriteString("\"")
 		script.WriteByte('\n')
 		script.WriteString(cmd)
 		script.WriteByte('\n')
-
 	}
 
 	session, err := client.NewSession()
 	if err != nil {
-		return deps.Logger.LogShogunError(output, "Failed to create SSH session for target %s: %v", es.Target, err)
+		return deps.Logger.LogShogunError(output, "Failed to create SSH session for target %s: %v", targetName, err)
 	}
 
 	// [TODO]: Use these for streaming output
@@ -116,10 +131,10 @@ func (es *ExecStep) Execute(ctx context.Context, deps *StepDeps) (string, error)
 		if execErr != nil {
 			// The engine appends the failure summary; command output is already logged above.
 			if exitErr, ok := execErr.(*ssh.ExitError); ok {
-				return output, fmt.Errorf("Command execution failed on target %s: %w", es.Target, exitErr)
+				return deps.Logger.LogShogunError(output, "Command execution failed on target %s: %v, output: \n %s", targetName, exitErr, string(out))
 			}
 
-			return output, fmt.Errorf("SSH session error on target %s: %w", es.Target, execErr)
+			return deps.Logger.LogShogunError(output, "SSH session error on target %s: %v", targetName, err)
 		}
 	}
 

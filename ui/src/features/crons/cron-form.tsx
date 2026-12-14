@@ -47,9 +47,9 @@ export function CronForm({ cron, timezone }: { cron?: CronDefinition; timezone: 
   const selectedName = form.watch("pipeline")
   const schedule = form.watch("schedule")
   const selected = pipelines.data?.find(pipeline => pipeline.name === selectedName)
-  const supportsCron = selected?.triggers.some(trigger => trigger.type === "cron_trigger")
+  const supportsCron = selected?.triggers.some(trigger => trigger.type === "CronTrigger")
   const canSavePipeline = !!supportsCron || (!!cron && selectedName === cron.pipeline)
-  const hasEligible = pipelines.data?.some(pipeline => pipeline.triggers.some(trigger => trigger.type === "cron_trigger"))
+  const hasEligible = pipelines.data?.some(pipeline => pipeline.triggers.some(trigger => trigger.type === "CronTrigger"))
   const mutation = useMutation({
     mutationFn: (input: CronInput) => cronApi.save(cron?.id, input),
     onSuccess: async (saved, input) => {
@@ -75,17 +75,17 @@ export function CronForm({ cron, timezone }: { cron?: CronDefinition; timezone: 
               <SelectTrigger aria-labelledby="cron-pipeline-label" className="w-full min-w-0 bg-muted/30 [&>span]:truncate [&>span]:text-left [&>svg]:shrink-0"><SelectValue placeholder={pipelines.isLoading ? "Loading pipelines…" : "Select pipeline"} /></SelectTrigger>
               <SelectContent className="w-[var(--radix-select-trigger-width)]">
                 {cron && !pipelines.data?.some(pipeline => pipeline.name === cron.pipeline) ? <SelectItem value={cron.pipeline}>{cron.pipeline} · unavailable</SelectItem> : null}
-                {pipelines.data?.map(pipeline => <SelectItem key={pipeline.name} value={pipeline.name}><span className="font-mono text-xs">{pipeline.name}</span><span className={`ml-3 text-[10px] ${pipeline.triggers.some(trigger => trigger.type === "cron_trigger") ? "text-muted-foreground" : "text-destructive"}`}>{!pipeline.triggers.some(trigger => trigger.type === "cron_trigger") ? "Requires cron_trigger" : !pipeline.enabled ? "Disabled" : ""}</span></SelectItem>)}
+                {pipelines.data?.map(pipeline => <SelectItem key={pipeline.name} value={pipeline.name}><span className="font-mono text-xs">{pipeline.name}</span><span className={`ml-3 text-[10px] ${pipeline.triggers.some(trigger => trigger.type === "CronTrigger") ? "text-muted-foreground" : "text-destructive"}`}>{!pipeline.triggers.some(trigger => trigger.type === "CronTrigger") ? "Requires CronTrigger" : !pipeline.enabled ? "Disabled" : ""}</span></SelectItem>)}
                 {pipelines.isSuccess && !pipelines.data.length && !cron ? <p className="p-3 text-xs text-muted-foreground">No indexed pipelines.</p> : null}
               </SelectContent>
             </Select>} />
             {form.formState.errors.pipeline ? <FieldError message={form.formState.errors.pipeline.message} /> : null}
             {pipelines.isError ? <div role="alert" className="mt-3 flex items-center justify-between gap-3 text-xs text-destructive"><span>Could not load pipelines.</span><Button type="button" size="sm" variant="outline" onClick={() => pipelines.refetch()}>Try again</Button></div> : null}
             {pipelines.isSuccess && ((!hasEligible && !selectedName) || (selectedName && !supportsCron)) ? <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs leading-5">
-              <p className="flex items-center gap-2 font-semibold"><AlertCircle className="size-3.5 shrink-0" />{selectedName ? `${selectedName} ${selected ? "needs cron_trigger" : "is no longer indexed"}` : pipelines.data.length ? "No pipelines declare cron_trigger yet" : "No pipelines have been indexed yet"}</p>
-              <p className="mt-1 text-muted-foreground">{selected ? "Add the trigger below to this pipeline in Git. It will become available after Shogun indexes the change." : selectedName ? "Existing settings can still be saved. Scheduled attempts will record a start failure until the pipeline is available." : "Add cron_trigger to a pipeline’s YAML in Git, then refresh the list after Shogun indexes it."}</p>
-              {!selectedName || selected ? <pre className="mt-2 rounded-md border bg-background/60 p-3 font-mono text-[11px]">{"spec:\n  triggers:\n    - type: cron_trigger"}</pre> : null}
-            </div> : <p className="mt-2 text-[11px] text-muted-foreground">The pipeline must declare <code>cron_trigger</code> in Git.</p>}
+              <p className="flex items-center gap-2 font-semibold"><AlertCircle className="size-3.5 shrink-0" />{selectedName ? `${selectedName} ${selected ? "needs CronTrigger" : "is no longer indexed"}` : pipelines.data.length ? "No pipelines declare CronTrigger yet" : "No pipelines have been indexed yet"}</p>
+              <p className="mt-1 text-muted-foreground">{selected ? "Add the trigger below to this pipeline in Git. It will become available after Shogun indexes the change." : selectedName ? "Existing settings can still be saved. Scheduled attempts will record a start failure until the pipeline is available." : "Add CronTrigger to a pipeline’s YAML in Git, then refresh the list after Shogun indexes it."}</p>
+              {!selectedName || selected ? <pre className="mt-2 rounded-md border bg-background/60 p-3 font-mono text-[11px]">{"spec:\n  triggers:\n    - type: CronTrigger"}</pre> : null}
+            </div> : <p className="mt-2 text-[11px] text-muted-foreground">The pipeline must declare <code>CronTrigger</code> in Git.</p>}
             {selected && !selected.enabled ? <p className="mt-2 text-xs text-muted-foreground">This pipeline is disabled. Scheduled occurrences will record that the pipeline could not start.</p> : null}
           </div>
         </section>
@@ -99,11 +99,11 @@ export function CronForm({ cron, timezone }: { cron?: CronDefinition; timezone: 
         </section>
         <section className="px-6 py-6">
           <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-primary" /><h3 className="text-xs font-semibold">Runtime values</h3></div><span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">optional</span></div>
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">Names match <code className="text-foreground">{"{{VARIABLE}}"}</code> in your pipeline. Values can include secret references such as <code className="text-foreground">{"{{DEPLOY_TOKEN}}"}</code>.</p>
+          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">Names match <code className="text-foreground">{"{{payload.NAME}}"}</code> in your pipeline. Values can include secret references such as <code className="text-foreground">{"{{secrets.DEPLOY_TOKEN}}"}</code> or run values such as <code className="text-foreground">{"{{run.run_number}}"}</code>.</p>
           <div className="mt-4 space-y-2.5">
             {values.fields.map((field, index) => <div className="value-row-enter grid gap-2 rounded-lg border bg-muted/15 p-3 transition-colors focus-within:border-ring/40 sm:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)_auto]" key={field.id}>
               <label className="min-w-0"><span className="mb-1.5 block text-[10px] font-semibold tracking-[.1em] text-muted-foreground uppercase">Name</span><Input autoComplete="off" className="bg-muted/30 focus:bg-muted/40" placeholder="Variable name" {...form.register(`values.${index}.key`)} />{form.formState.errors.values?.[index]?.key ? <FieldError message={form.formState.errors.values[index].key.message} /> : null}</label>
-              <label className="min-w-0"><span className="mb-1.5 block text-[10px] font-semibold tracking-[.1em] text-muted-foreground uppercase">Value</span><Input autoComplete="off" className="bg-muted/30 focus:bg-muted/40" placeholder="Value or {{SECRET_NAME}}" {...form.register(`values.${index}.value`)} /></label>
+              <label className="min-w-0"><span className="mb-1.5 block text-[10px] font-semibold tracking-[.1em] text-muted-foreground uppercase">Value</span><Input autoComplete="off" className="bg-muted/30 focus:bg-muted/40" placeholder="Value or {{secrets.SECRET_NAME}}" {...form.register(`values.${index}.value`)} /></label>
               <Button type="button" variant="ghost" size="icon-sm" className="self-end text-muted-foreground hover:text-destructive" onClick={() => values.remove(index)} aria-label={`Remove value ${index + 1}`}><Trash2 /></Button>
             </div>)}
             {!values.fields.length ? <p className="rounded-lg border border-dashed px-4 py-5 text-center text-xs text-muted-foreground">No runtime values. This cron will use an empty payload.</p> : null}
@@ -117,7 +117,7 @@ export function CronForm({ cron, timezone }: { cron?: CronDefinition; timezone: 
     </div>
     <aside className="space-y-4 xl:sticky xl:top-[72px]">
       <div className="rounded-xl border bg-card p-5"><div className="flex items-center gap-2"><Clock3 className="size-4 text-primary" /><h2 className="text-xs font-semibold">Schedule context</h2></div><dl className="mt-5 space-y-4 text-xs"><div><dt className="text-muted-foreground">Shogun timezone</dt><dd className="mt-1 font-mono">{timezone}</dd></div><div><dt className="text-muted-foreground">Expression</dt><dd className="mt-1 break-words font-mono">{schedule || "—"}</dd></div>{cron?.next_run ? <div><dt className="text-muted-foreground">Next saved occurrence</dt><dd className="mt-1">{cronDate(cron.next_run, timezone)}</dd></div> : null}</dl><p className="mt-4 border-t pt-4 text-[11px] leading-5 text-muted-foreground">Each occurrence gets one start attempt. Runs may overlap. Shogun resumes with future occurrences after downtime.</p></div>
-      <div className="rounded-xl border bg-muted/15 p-5"><h2 className="text-xs font-semibold">Secrets in values</h2><p className="mt-2 text-[11px] leading-5 text-muted-foreground">Use <code className="text-foreground">{"{{SECRET_NAME}}"}</code> to reference a stored secret. Its current value is resolved when the run starts.</p><Link to="/secrets" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary">Manage secrets<ArrowUpRight className="size-3" /></Link></div>
+      <div className="rounded-xl border bg-muted/15 p-5"><h2 className="text-xs font-semibold">Secrets in values</h2><p className="mt-2 text-[11px] leading-5 text-muted-foreground">Use <code className="text-foreground">{"{{secrets.SECRET_NAME}}"}</code> to reference a stored secret. Its current value is resolved when the run starts.</p><Link to="/secrets" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary">Manage secrets<ArrowUpRight className="size-3" /></Link></div>
     </aside>
   </form>
 }
