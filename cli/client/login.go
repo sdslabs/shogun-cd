@@ -8,6 +8,16 @@ import (
 	"net/http"
 )
 
+type loginData struct {
+	Token string `json:"token"`
+}
+
+type loginResponse struct {
+	Success bool      `json:"success"`
+	Message string    `json:"message"`
+	Data    loginData `json:"data"`
+}
+
 func (c *Client) Login(email string, password string) (string, error) {
 	url := c.server + "/auth/login"
 	body, err := json.Marshal(struct {
