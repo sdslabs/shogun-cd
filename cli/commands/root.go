@@ -30,6 +30,7 @@ func NewRootCommand(f *Factory) *cobra.Command {
 	cmd.AddCommand(newVersionCommand())
 	cmd.AddCommand(newWebhookCommand(f))
 	cmd.AddCommand(newLoginCommand(f))
+	cmd.AddCommand(newLogoutCommand())
 	return cmd
 }
 
