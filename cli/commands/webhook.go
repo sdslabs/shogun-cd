@@ -7,10 +7,10 @@ import (
 
 	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 type trigger struct {
-	triggerSecret  string
 	triggerPayload string
 }
 
@@ -33,11 +33,11 @@ func newWebhookTriggerCommand(f *Factory) *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			slug := args[0]
-			secret, err := t.getSecret()
+			body, err := t.checkPayload(t.triggerPayload)
 			if err != nil {
 				return err
 			}
-			body, err := t.checkPayload(t.triggerPayload)
+			secret, err := t.getSecret()
 			if err != nil {
 				return err
 			}
@@ -49,20 +49,25 @@ func newWebhookTriggerCommand(f *Factory) *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&t.triggerSecret, "secret", "", "Webhook secret (env=SHOGUN_WEBHOOK_SECRET)")
 	cmd.Flags().StringVar(&t.triggerPayload, "payload", "{}", "Webhook payload, JSON object of string values for the pipeline")
 
 	return cmd
 }
 
 func (t *trigger) getSecret() (string, error) {
-	if t.triggerSecret != "" {
-		return t.triggerSecret, nil
-	}
 	if env := os.Getenv("SHOGUN_WEBHOOK_SECRET"); env != "" {
 		return env, nil
 	}
-	return "", fmt.Errorf("webhook secret required: use --secret or set SHOGUN_WEBHOOK_SECRET")
+	fmt.Print("Secret: ")
+	secret, err := term.ReadPassword(int(os.Stdin.Fd()))
+	if err != nil {
+		return "", fmt.Errorf("failure to read webhook secret: %w", err)
+	}
+	fmt.Println()
+	if len(secret) == 0 {
+		return "", fmt.Errorf("webhook secret required: type it at the prompt or set SHOGUN_WEBHOOK_SECRET")
+	}
+	return string(secret), nil
 }
 
 func (t *trigger) checkPayload(payload string) ([]byte, error) {
