@@ -52,17 +52,19 @@ func newLoginCommand(f *Factory) *cobra.Command {
 			}
 			fmt.Println()
 			c := client.NewClient(f.getServer(), f.http)
-			if err := c.APIKeyLogin(string(key)); err != nil {
+			email, err := c.APIKeyLogin(string(key))
+			if err != nil {
 				return fmt.Errorf("failed to login: %w", err)
 			}
 			cfg := &config.Config{
 				APIKey: string(key),
 				Server: f.getServer(),
+				Email:  email,
 			}
 			if err := config.Save(cfg); err != nil {
 				return fmt.Errorf("failed to save key: %w", err)
 			}
-			fmt.Println("Logged in")
+			fmt.Println("Logged in as", email)
 			return nil
 
 		},
