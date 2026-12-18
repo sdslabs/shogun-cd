@@ -10,13 +10,21 @@ type Response struct {
 }
 
 type Client struct {
-	server string
-	http   *http.Client
+	server     string
+	credential string
+	http       *http.Client
 }
 
-func NewClient(server string, httpClient *http.Client) *Client {
+func NewClient(server string, credential string, httpClient *http.Client) *Client {
 	return &Client{
-		server: server,
-		http:   httpClient,
+		server:     server,
+		credential: credential,
+		http:       httpClient,
+	}
+}
+
+func (c *Client) setAuth(req *http.Request) {
+	if c.credential != "" {
+		req.Header.Set("Authorization", "Bearer "+c.credential)
 	}
 }

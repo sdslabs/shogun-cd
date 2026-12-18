@@ -13,6 +13,10 @@ import (
 type trigger struct {
 	triggerPayload string
 }
+type create struct {
+	pipeline string
+	alias    string
+}
 
 func newWebhookCommand(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
@@ -21,6 +25,7 @@ func newWebhookCommand(f *Factory) *cobra.Command {
 		Long:  "Trigger, Create, Delete, List, Activate and Deactivate Webhooks",
 	}
 	cmd.AddCommand(newWebhookTriggerCommand(f))
+	cmd.AddCommand(newWebhookCreateCommand(f))
 
 	return cmd
 }
@@ -41,7 +46,7 @@ func newWebhookTriggerCommand(f *Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			c := client.NewClient(f.getServer(), f.http)
+			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
 			if err := c.TriggerWebhook(slug, body, secret); err != nil {
 				return err
 			}
@@ -77,4 +82,28 @@ func (t *trigger) checkPayload(payload string) ([]byte, error) {
 		return nil, fmt.Errorf("invalid payload, must be a JSON object with string values only: %v", err)
 	}
 	return body, nil
+}
+
+func newWebhookCreateCommand(f *Factory) *cobra.Command {
+	create := &create{}
+	cmd := &cobra.Command{
+		Use:   "create",
+		Short: "Used to create a webhook",
+		Long:  "Create a webhook by sending in pipeline and alias using flags",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			slug, secret, err := c.CreateWebhook(create.pipeline, create.alias)
+			if err != nil {
+				return err
+			}
+			fmt.Println("Webhook created with pipeline name:", create.pipeline, "and alias:", create.alias)
+			fmt.Println("Slug:", slug)
+			fmt.Println("Secret:", secret)
+
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&create.pipeline, "pipeline", "", "Name of the pipeline to trigger")
+	cmd.Flags().StringVar(&create.alias, "alias", "", "Name of the webhook")
+	return cmd
 }
