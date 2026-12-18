@@ -49,3 +49,18 @@ func (f *Factory) getServer() string {
 
 	return "http://localhost:7007"
 }
+
+func (f *Factory) getCredentials() string {
+	if env := os.Getenv("SHOGUN_API_KEY"); env != "" {
+		return env
+	}
+
+	if cfg, err := config.Load(); err == nil {
+		if cfg.APIKey != "" {
+			return cfg.APIKey
+		}
+		return cfg.Token
+	}
+
+	return ""
+}
