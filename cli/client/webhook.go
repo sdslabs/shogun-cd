@@ -92,3 +92,30 @@ func (c *Client) CreateWebhook(pipeline string, alias string) (string, string, e
 	return result.Data.Webhook.Slug, result.Data.Secret, nil
 
 }
+
+func (c *Client) DeleteWebhook(slug string) error {
+	url := c.server + "/admin/hook/" + slug
+	req, err := http.NewRequest(http.MethodDelete, url, nil)
+	if err != nil {
+		return fmt.Errorf("failed to create request: %w", err)
+	}
+	c.setAuth(req)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return fmt.Errorf("failed to reach server: %v", err)
+	}
+	defer resp.Body.Close()
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return fmt.Errorf("failed to read response: %v", err)
+	}
+	var result Response
+	if err := json.Unmarshal(respBody, &result); err != nil {
+		return fmt.Errorf("invalid response from server: %w", err)
+	}
+	if !result.Success {
+		return fmt.Errorf("webhook deletion failed (%s): %s", resp.Status, result.Message)
+	}
+	return nil
+
+}
