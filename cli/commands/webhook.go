@@ -28,6 +28,7 @@ func newWebhookCommand(f *Factory) *cobra.Command {
 	cmd.AddCommand(newWebhookCreateCommand(f))
 	cmd.AddCommand(newWebhookDeleteCommand(f))
 	cmd.AddCommand(newWebhookDeactivateCommand(f))
+	cmd.AddCommand(newWebhookActivateCommand(f))
 
 	return cmd
 }
@@ -140,6 +141,24 @@ func newWebhookDeactivateCommand(f *Factory) *cobra.Command {
 				return err
 			}
 			fmt.Println("Webhook deactivated:", slug)
+			return nil
+		},
+	}
+	return cmd
+}
+
+func newWebhookActivateCommand(f *Factory) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "activate <slug>",
+		Short: "Activate a webhook using slug as an argument",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			slug := args[0]
+			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			if err := c.ActivateWebhook(slug); err != nil {
+				return err
+			}
+			fmt.Println("Webhook activated:", slug)
 			return nil
 		},
 	}
