@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"text/tabwriter"
 
 	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/spf13/cobra"
@@ -17,6 +18,9 @@ type create struct {
 	pipeline string
 	alias    string
 }
+type list struct {
+	pipeline string
+}
 
 func newWebhookCommand(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
@@ -29,6 +33,7 @@ func newWebhookCommand(f *Factory) *cobra.Command {
 	cmd.AddCommand(newWebhookDeleteCommand(f))
 	cmd.AddCommand(newWebhookDeactivateCommand(f))
 	cmd.AddCommand(newWebhookActivateCommand(f))
+	cmd.AddCommand(newWebhookListCommand(f))
 
 	return cmd
 }
@@ -162,5 +167,35 @@ func newWebhookActivateCommand(f *Factory) *cobra.Command {
 			return nil
 		},
 	}
+	return cmd
+}
+
+func newWebhookListCommand(f *Factory) *cobra.Command {
+	l := &list{}
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "Used to list webhooks",
+		Long:  "List all webhooks or webhooks per pipeline using --pipeline flag",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			webhook, err := c.ListWebhooks(l.pipeline)
+			if err != nil {
+				return err
+			}
+			if len(webhook) == 0 {
+				fmt.Println("No webhook found")
+				return nil
+			}
+			write := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
+			defer write.Flush()
+			fmt.Fprintln(write, "Slug\tPipeline\tAlias\tCreated By\tCreated At\tActive")
+			for _, w := range webhook {
+				fmt.Fprintf(write, "%s\t%s\t%s\t%s\t%s\t%t", w.Slug, w.Pipeline, w.Alias, w.CreatedBy, w.CreatedAt.Format("2006-01-02 15:04"), w.IsActive)
+				fmt.Fprintln(write, "")
+			}
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&l.pipeline, "pipeline", "", "Check webhooks of a particular pipeline")
 	return cmd
 }

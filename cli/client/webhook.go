@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
 
 type webhookData struct {
@@ -15,6 +16,21 @@ type webhookData struct {
 
 type webhookInfo struct {
 	Slug string `json:"slug"`
+}
+
+type webhookListResponse struct {
+	Success bool              `json:"success"`
+	Message string            `json:"message"`
+	Data    []webhookListInfo `json:"data"`
+}
+
+type webhookListInfo struct {
+	Slug      string    `json:"slug"`
+	Pipeline  string    `json:"pipeline_name"`
+	Alias     string    `json:"alias"`
+	CreatedBy string    `json:"created_by"`
+	CreatedAt time.Time `json:"created_at"`
+	IsActive  bool      `json:"is_active"`
 }
 
 type webhookResponse struct {
@@ -132,4 +148,35 @@ func (c *Client) ActivateWebhook(slug string) error {
 		return fmt.Errorf("webhook activation failed (%s): %s", resp.Status, result.Message)
 	}
 	return nil
+}
+
+func (c *Client) ListWebhooks(pipeline string) ([]webhookListInfo, error) {
+	url := c.server + "/hook"
+	if pipeline != "" {
+		url = url + "/" + pipeline
+	}
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+	c.setAuth(req)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to reach server: %v", err)
+	}
+	defer resp.Body.Close()
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response: %v", err)
+	}
+	var result webhookListResponse
+	if err := json.Unmarshal(respBody, &result); err != nil {
+		return nil, fmt.Errorf("invalid response from server: %v", err)
+	}
+
+	if !result.Success {
+		return nil, fmt.Errorf("failed to list webhooks (%s): %s", resp.Status, result.Message)
+	}
+	return result.Data, nil
+
 }
