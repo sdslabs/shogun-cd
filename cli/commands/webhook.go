@@ -113,6 +113,8 @@ func newWebhookCreateCommand(f *Factory) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&create.pipeline, "pipeline", "", "Name of the pipeline to trigger")
 	cmd.Flags().StringVar(&create.alias, "alias", "", "Name of the webhook")
+	cmd.MarkFlagRequired("pipeline")
+	cmd.MarkFlagRequired("alias")
 	return cmd
 }
 
