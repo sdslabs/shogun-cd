@@ -32,6 +32,7 @@ func NewRootCommand(f *Factory) *cobra.Command {
 	cmd.AddCommand(newLoginCommand(f))
 	cmd.AddCommand(newLogoutCommand())
 	cmd.AddCommand(newPipelineCommand(f))
+	cmd.AddCommand(newAPIKeyCommand())
 	return cmd
 }
 
