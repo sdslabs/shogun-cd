@@ -13,6 +13,7 @@ func newAPIKeyCommand(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "key",
 		Short: "API Key command",
+		Long:  "Delete and List API Keys",
 	}
 	cmd.AddCommand(newDeleteAPIKey(f))
 	cmd.AddCommand(newAPIKeyListCommand(f))
