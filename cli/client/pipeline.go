@@ -9,19 +9,6 @@ import (
 	"time"
 )
 
-type pipelineTrigger struct {
-	Type  string   `json:"type"`
-	Paths []string `json:"paths,omitempty"`
-}
-
-type pipelineStepSummary struct {
-	Index       int            `json:"index"`
-	Type        string         `json:"type"`
-	TriggerWhen []string       `json:"trigger_when,omitempty"`
-	Target      string         `json:"target,omitempty"`
-	Config      map[string]any `json:"config"`
-}
-
 type pipelineRunSummary struct {
 	ID          uint       `json:"id"`
 	TriggerKind string     `json:"trigger_kind"`
@@ -30,13 +17,29 @@ type pipelineRunSummary struct {
 	StartedAt   time.Time  `json:"started_at"`
 	FinishedAt  *time.Time `json:"finished_at,omitempty"`
 }
+type pipelineRun struct {
+	pipelineRunSummary
+	Pipeline string              `json:"pipeline"`
+	Steps    []pipelineStepsInfo `json:"steps"`
+}
 
 type pipelineData struct {
-	Name     string                `json:"name"`
-	Enabled  bool                  `json:"enabled"`
-	Triggers []pipelineTrigger     `json:"triggers"`
-	Steps    []pipelineStepSummary `json:"steps"`
-	LastRun  *pipelineRunSummary   `json:"last_run"`
+	Name    string              `json:"name"`
+	Enabled bool                `json:"enabled"`
+	LastRun *pipelineRunSummary `json:"last_run"`
+}
+
+type pipelineRunInfo struct {
+	ID uint `json:"run_id"`
+}
+
+type pipelineStepsInfo struct {
+	StepIndex  int        `json:"step_index"`
+	StepType   string     `json:"step_type"`
+	Status     string     `json:"status"`
+	Logs       string     `json:"logs"`
+	StartedAt  time.Time  `json:"started_at"`
+	FinishedAt *time.Time `json:"finished_at"`
 }
 
 type pipelineResponse struct {
@@ -51,8 +54,10 @@ type pipelineRunResponse struct {
 	Data    pipelineRunInfo `json:"data"`
 }
 
-type pipelineRunInfo struct {
-	ID uint `json:"run_id"`
+type pipelineRunListResponse struct {
+	Success bool          `json:"success"`
+	Message string        `json:"message"`
+	Data    []pipelineRun `json:"data"`
 }
 
 func (c *Client) ListAllPipelines() ([]pipelineData, error) {
@@ -116,4 +121,34 @@ func (c *Client) RunPipeline(pipeline string, values map[string]string) (uint, e
 		return 0, fmt.Errorf("failed to start pipeline run (%s): %s", resp.Status, result.Message)
 	}
 	return result.Data.ID, nil
+}
+
+func (c *Client) ListPipelineRun(pipeline string, runID uint) ([]pipelineRun, error) {
+	url := c.server + "/pipelines/" + pipeline + "/runs"
+	if runID != 0 {
+		url = url + "/" + fmt.Sprint(runID)
+	}
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %v", err)
+	}
+	c.setAuth(req)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to reach server: %v", err)
+	}
+	defer resp.Body.Close()
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response: %v", err)
+	}
+	var result pipelineRunListResponse
+	if err := json.Unmarshal(respBody, &result); err != nil {
+		return nil, fmt.Errorf("invalid response from server: %v", err)
+	}
+
+	if !result.Success {
+		return nil, fmt.Errorf("failed to list pipeline run (%s): %s", resp.Status, result.Message)
+	}
+	return result.Data, nil
 }

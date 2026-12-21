@@ -15,6 +15,11 @@ type run struct {
 	values   string
 }
 
+type runList struct {
+	pipeline string
+	runID    uint
+}
+
 func newPipelineCommand(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "pipeline",
@@ -23,6 +28,7 @@ func newPipelineCommand(f *Factory) *cobra.Command {
 	}
 	cmd.AddCommand(newPipelineListCommand(f))
 	cmd.AddCommand(newPipelineRunCommand(f))
+	cmd.AddCommand(newPipelineRunListCommand(f))
 	return cmd
 }
 
@@ -93,4 +99,89 @@ func (r *run) checkValues(v string) (map[string]string, error) {
 		return nil, fmt.Errorf("invalid values, must be a JSON object with string values only: %v", err)
 	}
 	return values, nil
+}
+
+func newPipelineRunListCommand(f *Factory) *cobra.Command {
+	r := &runList{}
+	cmd := &cobra.Command{
+		Use:   "runs",
+		Short: "List pipeline run",
+		Long:  "List all runs of a pipeline, or show the details of one run using --id",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			runs, err := c.ListPipelineRun(r.pipeline, r.runID)
+			if err != nil {
+				return err
+			}
+			if len(runs) == 0 {
+				fmt.Println("No record found")
+				return nil
+			}
+			fmt.Println("Pipeline:", r.pipeline)
+			fmt.Println()
+
+			if r.runID != 0 {
+				for _, run := range runs {
+					success := "-"
+					if run.Success != nil {
+						success = fmt.Sprint(*run.Success)
+					}
+					finished := "-"
+					if run.FinishedAt != nil {
+						finished = run.FinishedAt.Format("2006-01-02 15:04")
+					}
+					write := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
+					fmt.Fprintf(write, "ID\tTrigger Kind\tStatus\tSuccess\tStarted At\tFinished At\n")
+					fmt.Fprintf(write, "%d\t%s\t%s\t%s\t%s\t%s\n", run.ID, run.TriggerKind, run.Status, success, run.StartedAt.Format("2006-01-02 15:04"), finished)
+					write.Flush()
+					fmt.Println()
+
+					stepWrite := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
+					fmt.Fprintf(stepWrite, "Step\tType\tStatus\tStarted At\tFinished At\n")
+					for _, s := range run.Steps {
+						started := "-"
+						if !s.StartedAt.IsZero() {
+							started = s.StartedAt.Format("2006-01-02 15:04")
+						}
+						stepFinished := "-"
+						if s.FinishedAt != nil {
+							stepFinished = s.FinishedAt.Format("2006-01-02 15:04")
+						}
+						fmt.Fprintf(stepWrite, "%d\t%s\t%s\t%s\t%s\n", s.StepIndex, s.StepType, s.Status, started, stepFinished)
+					}
+					stepWrite.Flush()
+
+					for _, s := range run.Steps {
+						if s.Logs == "" {
+							continue
+						}
+						fmt.Println()
+						fmt.Println("Step", s.StepIndex, "("+s.StepType+") logs:")
+						fmt.Println(s.Logs)
+					}
+				}
+				return nil
+			}
+			write := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
+			defer write.Flush()
+			fmt.Fprintf(write, "ID\tTrigger Kind\tStatus\tSuccess\tStarted At\tFinished At\tSteps\n")
+			for _, p := range runs {
+				success := "-"
+				if p.Success != nil {
+					success = fmt.Sprint(*p.Success)
+				}
+				finished := "-"
+				if p.FinishedAt != nil {
+					finished = p.FinishedAt.Format("2006-01-02 15:04")
+				}
+				fmt.Fprintf(write, "%d\t%s\t%s\t%s\t%s\t%s\t%d\n", p.ID, p.TriggerKind, p.Status, success, p.StartedAt.Format("2006-01-02 15:04"), finished, len(p.Steps))
+			}
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&r.pipeline, "pipeline", "", "Get run info about the pipeline")
+	cmd.MarkFlagRequired("pipeline")
+	cmd.Flags().UintVar(&r.runID, "id", 0, "Run ID, to show the details of one run")
+	return cmd
 }
