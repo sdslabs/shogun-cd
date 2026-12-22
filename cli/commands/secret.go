@@ -2,10 +2,17 @@ package commands
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
+
+type secret struct {
+	name string
+	file string
+}
 
 func newSecretCommand(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
@@ -14,6 +21,7 @@ func newSecretCommand(f *Factory) *cobra.Command {
 		Long:  "List, Set, Delete and Find Shogun Secrets",
 	}
 	cmd.AddCommand(newListSecretCommand(f))
+	cmd.AddCommand(newSetSecretCommand(f))
 	return cmd
 }
 
@@ -39,4 +47,53 @@ func newListSecretCommand(f *Factory) *cobra.Command {
 		},
 	}
 	return cmd
+}
+
+func newSetSecretCommand(f *Factory) *cobra.Command {
+	s := &secret{}
+	cmd := &cobra.Command{
+		Use:   "set",
+		Short: "Set Shogun Secret",
+		Long:  "Shogun Secret, set secret using flag, env var or through interactive prompt",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			secret, err := s.getSecret()
+			if err != nil {
+				return err
+			}
+			if err := c.SetSecret(s.name, secret); err != nil {
+				return err
+			}
+			fmt.Println("Shogun secret set")
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&s.name, "name", "", "Set name for secret")
+	cmd.MarkFlagRequired("name")
+	cmd.Flags().StringVar(&s.file, "file", "", "Enter the file to find secret in")
+	return cmd
+}
+
+func (s *secret) getSecret() (string, error) {
+	if s.file != "" {
+		value, err := os.ReadFile(s.file)
+		if err != nil {
+			return "", err
+		}
+		return string(value), nil
+	}
+	if env := os.Getenv("SHOGUN_SECRET"); env != "" {
+		return env, nil
+	}
+	fmt.Print("Secret: ")
+	secret, err := term.ReadPassword(int(os.Stdin.Fd()))
+	if err != nil {
+		return "", err
+	}
+	fmt.Println()
+	if len(secret) == 0 {
+		return "", fmt.Errorf("secret required: type it at the prompt, set SHOGUN_SECRET or give file address using flag")
+	}
+	return string(secret), nil
 }

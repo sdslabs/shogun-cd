@@ -1,6 +1,7 @@
 package client
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,6 +11,12 @@ import (
 type secretInfo struct {
 	Name string `json:"name"`
 }
+
+type secret struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+
 type secretResponse struct {
 	Success bool         `json:"success"`
 	Message string       `json:"message"`
@@ -41,4 +48,31 @@ func (c *Client) ListSecret() ([]secretInfo, error) {
 		return nil, fmt.Errorf("failed to list secrets (%s): %s", resp.Status, result.Message)
 	}
 	return result.Data, nil
+}
+
+func (c *Client) SetSecret(name, value string) error {
+	s := secret{
+		Name:  name,
+		Value: value,
+	}
+	secret := []secret{s}
+	body, err := json.Marshal(secret)
+	if err != nil {
+		return fmt.Errorf("failed to encode request: %w", err)
+	}
+	url := c.server + "/admin/secrets"
+	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return fmt.Errorf("failed to create request: %v", err)
+	}
+	c.setAuth(req)
+	req.Header.Set("Content-Type", "application/json")
+	resp, result, err := c.doRequest(req)
+	if err != nil {
+		return fmt.Errorf("failed to set secret: %w", err)
+	}
+	if !result.Success {
+		return fmt.Errorf("failed to set secret (%s): %s", resp.Status, result.Message)
+	}
+	return nil
 }
