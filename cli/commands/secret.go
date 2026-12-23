@@ -22,6 +22,7 @@ func newSecretCommand(f *Factory) *cobra.Command {
 	}
 	cmd.AddCommand(newListSecretCommand(f))
 	cmd.AddCommand(newSetSecretCommand(f))
+	cmd.AddCommand(newDeleteSecretCommand(f))
 	return cmd
 }
 
@@ -72,6 +73,25 @@ func newSetSecretCommand(f *Factory) *cobra.Command {
 	cmd.Flags().StringVar(&s.name, "name", "", "Set name for secret")
 	cmd.MarkFlagRequired("name")
 	cmd.Flags().StringVar(&s.file, "file", "", "Enter the file to find secret in")
+	return cmd
+}
+
+func newDeleteSecretCommand(f *Factory) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "delete",
+		Short: "Delete shogun secret",
+		Long:  "Send name of secret to delete as argument",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			name := args[0]
+			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			if err := c.DeleteSecret(name); err != nil {
+				return err
+			}
+			fmt.Println("Secret deleted successfully")
+			return nil
+		},
+	}
 	return cmd
 }
 
