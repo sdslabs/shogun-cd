@@ -83,7 +83,9 @@ func initServices() error {
 
 	// Initialize webhook service
 	webhookService := webhooks.NewWebhookService(logger, orch, store, encryption)
+	webhooksLoaded := true
 	if err = webhookService.Load(); err != nil {
+		webhooksLoaded = false
 		logger.LogNewError("Unable to load Webhooks : %v", err.Error())
 	}
 
@@ -94,7 +96,7 @@ func initServices() error {
 	cronService.Start(context.Background())
 
 	// Initialize api
-	go api.StartAPIServer(logger, cfg, webhookService, userService, secretService, store, orch, cronService)
+	go api.StartAPIServer(logger, cfg, webhookService, userService, secretService, store, orch, cronService, webhooksLoaded)
 
 	<-make(chan struct{}) // Block forever
 	return nil

@@ -193,3 +193,5 @@ func (cronSecretService) FetchSecret(context.Context, string) (string, error) {
 func (cronSecretService) DeleteSecret(context.Context, string) error {
 	panic("unexpected DeleteSecret call")
 }
+
+func (cronOrchestrator) IndexReady() bool { return true }
