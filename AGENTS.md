@@ -166,8 +166,7 @@ Two-level variable interpolation in pipeline steps:
 
 ### Webhook Authentication
 
-Two auth methods via headers:
-- `X-Shogun-Token` — raw secret token (constant-time comparison)
+Auth method via headers:
 - `X-Shogun-HMAC` — `sha256=<hex>` HMAC-SHA256 signature of request body
 
 ### Database Models
