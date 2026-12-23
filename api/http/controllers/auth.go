@@ -93,3 +93,13 @@ func (h *Handler) Login(c *gin.Context) {
 
 	h.response.Success(c, fmt.Sprintf("logged in as - %v", req.Email), data)
 }
+
+func (h *Handler) APIKeyLogin(c *gin.Context) {
+	email := apiutils.GetUserEmail(c)
+	role := apiutils.GetUserRole(c)
+
+	h.response.Success(c, fmt.Sprintf("logged in as - %v", email), gin.H{
+		"email": email,
+		"role":  role,
+	})
+}

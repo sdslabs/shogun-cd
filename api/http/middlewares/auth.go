@@ -6,6 +6,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/kunalvirwal/shogun-cd/api/http/apiutils"
 	"github.com/kunalvirwal/shogun-cd/internal/models"
+	"github.com/kunalvirwal/shogun-cd/internal/users"
+)
+
+const (
+	prefix = "shg_"
 )
 
 func (m *Manager) AuthRequired(c *gin.Context) {
@@ -25,6 +30,34 @@ func (m *Manager) AuthRequired(c *gin.Context) {
 	}
 
 	tokenString := parts[1]
+	if strings.HasPrefix(tokenString, prefix) {
+		key, err := m.apiKey.Authenticate(c.Request.Context(), tokenString)
+		if err != nil {
+			m.response.Unauthorized(c, "Invalid API Key", err)
+			c.Abort()
+			return
+		}
+		user, err := m.user.FindOne(c.Request.Context(), &users.FilterParams{
+			Email: key.CreatedBy,
+		})
+		if err != nil {
+			m.response.Unauthorized(c, "Invalid API Key", err)
+			c.Abort()
+			return
+		}
+		if !user.IsActive {
+			m.response.Forbidden(c, "This Account is Suspended", users.ErrAccountSuspended)
+			c.Abort()
+			return
+		}
+		c.Set(apiutils.ContextKeyEmail, key.CreatedBy)
+		c.Set(apiutils.ContextKeyRole, user.Role)
+
+		c.Next()
+
+		return
+
+	}
 	claims, err := apiutils.ParseToken(tokenString, m.config.ApiConfig.JWT.Secret)
 	if err != nil {
 		m.response.Unauthorized(c, "Invalid or expired session", err)

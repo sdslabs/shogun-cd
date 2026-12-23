@@ -12,6 +12,7 @@ type Store struct {
 	Webhook  WebhookStore
 	Secret   SecretStore
 	Pipeline PipelineStore
+	APIKey   APIKeyStore
 }
 
 var (
@@ -24,5 +25,6 @@ func NewStore(cfg *config.Config, db *gorm.DB) *Store {
 		Webhook:  newWebhookStore(db),
 		Secret:   newSecretStore(db),
 		Pipeline: newPipelineStore(db),
+		APIKey:   newAPIKeyStore(db),
 	}
 }
