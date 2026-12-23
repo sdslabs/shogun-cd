@@ -100,6 +100,9 @@ func newWebhookCreateCommand(f *Factory) *cobra.Command {
 		Long:  "Create a webhook by sending in pipeline and alias using flags",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			if err := validateName(create.pipeline); err != nil {
+				return err
+			}
 			slug, secret, err := c.CreateWebhook(create.pipeline, create.alias)
 			if err != nil {
 				return err
@@ -180,6 +183,11 @@ func newWebhookListCommand(f *Factory) *cobra.Command {
 		Long:  "List all webhooks or webhooks per pipeline using --pipeline flag",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			if l.pipeline != "" {
+				if err := validateName(l.pipeline); err != nil {
+					return err
+				}
+			}
 			webhook, err := c.ListWebhooks(l.pipeline)
 			if err != nil {
 				return err

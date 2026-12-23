@@ -74,6 +74,9 @@ func newPipelineRunCommand(f *Factory) *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			if err := validateName(r.pipeline); err != nil {
+				return err
+			}
 			values, err := r.checkValues(r.values)
 			if err != nil {
 				return err
@@ -110,6 +113,9 @@ func newPipelineRunListCommand(f *Factory) *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			if err := validateName(r.pipeline); err != nil {
+				return err
+			}
 			runs, err := c.ListPipelineRun(r.pipeline, r.runID)
 			if err != nil {
 				return err
