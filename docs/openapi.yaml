@@ -53,7 +53,7 @@ paths:
     get:
       tags: [public/docs]
       summary: Operational readiness
-      description: Checks PostgreSQL connectivity with a one-second timeout, initial resource indexing, and webhook initialization. Returns component status and database probe latency in milliseconds. Does not test remote Git or SSH targets.
+      description: Checks PostgreSQL connectivity through the existing application connection pool with a one-second timeout. Returns database status only; does not probe other dependencies.
       security: []
       responses:
         '200': { description: Ready }

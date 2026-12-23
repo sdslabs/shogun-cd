@@ -217,5 +217,3 @@ func (*systemTestPipelineStore) FetchPipelineRunDetails(context.Context, string,
 func (s *systemTestPipelineStore) FetchLatestPipelineRuns(context.Context, []string) (map[string]*models.PipelineRun, error) {
 	return s.latest, nil
 }
-
-func (*systemTestOrchestrator) IndexReady() bool { return true }

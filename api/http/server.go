@@ -19,14 +19,14 @@ import (
 	"github.com/kunalvirwal/shogun-cd/internal/webhooks"
 )
 
-func StartAPIServer(logger utils.Logger, cfg *config.Config, w webhooks.WebhookService, u users.Service, secrets secrets.SecretService, store *store.Store, orch orchestrator.Orchestrator, cronService crons.CronService, webhooksLoaded bool) {
+func StartAPIServer(logger utils.Logger, cfg *config.Config, w webhooks.WebhookService, u users.Service, secrets secrets.SecretService, store *store.Store, orch orchestrator.Orchestrator, cronService crons.CronService) {
 	r := newRouter()
 
 	responder := response.NewResponder(cfg.Debug)
 	m := middlewares.NewManager(logger, cfg, responder, w)
 	h := controllers.NewHandler(logger, cfg, responder, w, u, secrets, store, orch, cronService)
 	initRoutes(r, m, h)
-	registerHealthRoutes(r, store.Ping, orch.IndexReady, webhooksLoaded)
+	registerHealthRoutes(r, store.Ping)
 
 	if cfg.ApiConfig.EnableSpec {
 		docs.Serve(r)

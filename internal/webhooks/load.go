@@ -2,7 +2,6 @@ package webhooks
 
 import (
 	"context"
-	"fmt"
 	"sync"
 
 	"github.com/kunalvirwal/shogun-cd/internal/models"
@@ -61,9 +60,6 @@ func (s *Service) Load() error {
 	s.mu.Unlock()
 
 	s.logger.LogInfo("%v/%v Webhooks loaded from Database.", len(newRegistry), len(dbHooks))
-	if len(newRegistry) != len(dbHooks) {
-		return fmt.Errorf("not all webhooks could be loaded")
-	}
 
 	return nil
 }

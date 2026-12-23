@@ -32,8 +32,6 @@ type Orchestrator interface {
 	// Returns snapshots of the currently indexed pipeline and target resources.
 	ListPipelines() []*pipeline.Pipeline
 	ListTargets() []*target.Target
-	// IndexReady reports whether an initial resource snapshot exists.
-	IndexReady() bool
 
 	// // Locks the piplines for running indexer and pull operations
 	// LockPipelines()
@@ -65,8 +63,4 @@ func New(logger utils.Logger, gitSvc git.GitService, pipelineSvc pipeline.Pipeli
 		pipelineService: pipelineSvc,
 		targetService:   targetSvc,
 	}
-}
-
-func (o *orchestrator) IndexReady() bool {
-	return o.Pipelines.Load() != nil && o.Targets.Load() != nil
 }
