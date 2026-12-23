@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 )
 
 type secretInfo struct {
@@ -23,9 +24,12 @@ type secretResponse struct {
 	Data    []secretInfo `json:"data"`
 }
 
-func (c *Client) ListSecret() ([]secretInfo, error) {
-	url := c.server + "/admin/secrets"
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+func (c *Client) ListSecret(name string) ([]secretInfo, error) {
+	route := c.server + "/admin/secrets"
+	if name != "" {
+		route = route + "?Name=" + url.QueryEscape(name)
+	}
+	req, err := http.NewRequest(http.MethodGet, route, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %v", err)
 	}

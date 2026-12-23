@@ -27,13 +27,15 @@ func newSecretCommand(f *Factory) *cobra.Command {
 }
 
 func newListSecretCommand(f *Factory) *cobra.Command {
+	s := &secret{}
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "List all secrets",
+		Short: "List secrets",
+		Long:  "List all secrets or check if a secret exists using --name flag",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
-			secrets, err := c.ListSecret()
+			secrets, err := c.ListSecret(s.name)
 			if err != nil {
 				return err
 			}
@@ -47,6 +49,7 @@ func newListSecretCommand(f *Factory) *cobra.Command {
 			return nil
 		},
 	}
+	cmd.Flags().StringVar(&s.name, "name", "", "Name to check a particular secret")
 	return cmd
 }
 
