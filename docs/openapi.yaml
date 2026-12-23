@@ -41,6 +41,23 @@ x-tagGroups:
       - pipeline/runs
 
 paths:
+  /healthz:
+    get:
+      tags: [public/docs]
+      summary: API liveness
+      description: Checks HTTP responsiveness without querying dependencies.
+      security: []
+      responses:
+        '200': { description: API is responsive }
+  /readyz:
+    get:
+      tags: [public/docs]
+      summary: Operational readiness
+      description: Checks PostgreSQL connectivity through the existing application connection pool with a one-second timeout. Returns database status only; does not probe other dependencies.
+      security: []
+      responses:
+        '200': { description: Ready }
+        '503': { description: Not ready }
   /crons:
     get:
       summary: List cron schedules and Shogun timezone

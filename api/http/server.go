@@ -26,6 +26,7 @@ func StartAPIServer(logger utils.Logger, cfg *config.Config, w webhooks.WebhookS
 	m := middlewares.NewManager(logger, cfg, responder, w)
 	h := controllers.NewHandler(logger, cfg, responder, w, u, secrets, store, orch, cronService)
 	initRoutes(r, m, h)
+	registerHealthRoutes(r, store.Ping)
 
 	if cfg.ApiConfig.EnableSpec {
 		docs.Serve(r)
