@@ -39,11 +39,6 @@ func initRoutes(router *gin.Engine, m *middlewares.Manager, h *controllers.Handl
 			webhook.DELETE("/:slug", h.DeleteWebhook)
 		}
 
-		key := admin.Group("/api-keys")
-		{
-			key.DELETE("/:alias", h.DeleteAPIKey)
-		}
-
 		secret := admin.Group("/secrets")
 		{
 			secret.GET("", h.ListAllSecrets)
