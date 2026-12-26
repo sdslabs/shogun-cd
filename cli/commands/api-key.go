@@ -13,6 +13,11 @@ type createKey struct {
 	owner string
 }
 
+type listKeys struct {
+	owner string
+	all   bool
+}
+
 func newAPIKeyCommand(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "key",
@@ -82,27 +87,35 @@ func newDeleteAPIKey(f *Factory) *cobra.Command {
 }
 
 func newAPIKeyListCommand(f *Factory) *cobra.Command {
+	l := &listKeys{}
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List API Keys",
+		Long:  "List your API keys. Admins can use --owner to list someone else's keys, or --all to list every key.",
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if !l.all && l.owner == "" {
+				l.owner = f.getEmail()
+				if l.owner == "" {
+					return fmt.Errorf("no owner: log in with --email first, or pass --owner")
+				}
+			}
 			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
-			keys, err := c.ListAPIKey()
+			keys, err := c.ListAPIKey(l.owner)
 			if err != nil {
 				return err
 			}
-			if len(keys) == 0 {
-				fmt.Println("No key found")
-				return nil
-			}
 			write := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
 			defer write.Flush()
-			fmt.Fprintln(write, "Alias\tCreated By\tCreated At")
+			fmt.Fprintln(write, "Alias\tOwner\tCreated By\tCreated At")
 			for _, k := range keys {
-				fmt.Fprintf(write, "%s\t%s\t%s\n", k.Alias, k.CreatedBy, k.CreatedAt.Format("2006-01-02 15:04"))
+				fmt.Fprintf(write, "%s\t%s\t%s\t%s\n", k.Alias, k.Owner, k.CreatedBy, k.CreatedAt.Format("2006-01-02 15:04"))
 			}
 			return nil
 		},
 	}
+	cmd.Flags().StringVar(&l.owner, "owner", "", "List keys of this owner (admins only)")
+	cmd.Flags().BoolVar(&l.all, "all", false, "List all keys (admins only)")
+	cmd.MarkFlagsMutuallyExclusive("owner", "all")
 	return cmd
 }

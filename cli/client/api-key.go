@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -72,7 +73,7 @@ func (c *Client) CreateAPIKey(alias string, owner string) (string, error) {
 }
 
 func (c *Client) DeleteAPIKey(alias string) error {
-	url := c.server + "/admin/api-keys/" + alias
+	url := c.server + "/api-keys/" + alias
 	req, err := http.NewRequest(http.MethodDelete, url, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create request: %w", err)
@@ -88,9 +89,12 @@ func (c *Client) DeleteAPIKey(alias string) error {
 	return nil
 }
 
-func (c *Client) ListAPIKey() ([]apiKeyInfo, error) {
-	url := c.server + "/admin/api-keys"
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+func (c *Client) ListAPIKey(owner string) ([]apiKeyInfo, error) {
+	endpoint := c.server + "/api-keys"
+	if owner != "" {
+		endpoint += "?owner=" + url.QueryEscape(owner)
+	}
+	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
