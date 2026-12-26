@@ -41,7 +41,6 @@ func initRoutes(router *gin.Engine, m *middlewares.Manager, h *controllers.Handl
 
 		key := admin.Group("/api-keys")
 		{
-			key.POST("", h.CreateAPIKey)
 			key.GET("", h.ListAllAPIKeys)
 			key.DELETE("/:alias", h.DeleteAPIKey)
 		}
