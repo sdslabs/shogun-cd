@@ -11,7 +11,6 @@ func initRoutes(router *gin.Engine, m *middlewares.Manager, h *controllers.Handl
 	{
 		auth.POST("/login", h.Login)
 		auth.POST("/register", h.Register)
-		auth.GET("/login/api-keys", m.AuthRequired, h.APIKeyLogin)
 	}
 
 	webhook := router.Group("/hook")
