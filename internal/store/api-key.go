@@ -10,9 +10,9 @@ import (
 
 type APIKeyStore interface {
 	Create(ctx context.Context, in *models.APIKey) error
-	List(ctx context.Context, createdBy string) ([]*models.APIKey, error)
+	List(ctx context.Context, owner string) ([]*models.APIKey, error)
 	FindByHash(ctx context.Context, hash string) (*models.APIKey, error)
-	Delete(ctx context.Context, createdBy string, alias string) error
+	Delete(ctx context.Context, owner string, alias string) error
 }
 
 type apiKeyStore struct {
@@ -47,12 +47,12 @@ func (a *apiKeyStore) Create(ctx context.Context, in *models.APIKey) error {
 	return nil
 }
 
-func (a *apiKeyStore) List(ctx context.Context, createdBy string) ([]*models.APIKey, error) {
+func (a *apiKeyStore) List(ctx context.Context, owner string) ([]*models.APIKey, error) {
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
 	keys, err := gorm.G[*models.APIKey](a.db).
-		Where(&models.APIKey{CreatedBy: createdBy}).
+		Where(&models.APIKey{Owner: owner}).
 		Find(ctx)
 	if err != nil {
 		return nil, err
@@ -78,18 +78,15 @@ func (a *apiKeyStore) FindByHash(ctx context.Context, hash string) (*models.APIK
 	return key, nil
 }
 
-func (a *apiKeyStore) Delete(ctx context.Context, createdBy string, alias string) error {
+func (a *apiKeyStore) Delete(ctx context.Context, owner string, alias string) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	rows, err := gorm.G[models.APIKey](a.db).
-		Where(&models.APIKey{CreatedBy: createdBy, Alias: alias}).
+	_, err := gorm.G[models.APIKey](a.db).
+		Where(&models.APIKey{Owner: owner, Alias: alias}).
 		Delete(ctx)
 	if err != nil {
 		return err
-	}
-	if rows == 0 {
-		return ErrRecordNotFound
 	}
 	return nil
 }
