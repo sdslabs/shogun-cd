@@ -2,7 +2,6 @@ package apikeys
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -79,7 +78,7 @@ func (s *Service) Authenticate(ctx context.Context, rawKey string) (*APIKey, err
 }
 
 func (s *Service) Create(ctx context.Context, input *CreateParams) (string, error) {
-	temp, err := generateSecretHex(KeyEntropy)
+	temp, err := utils.GenerateSecretHex(KeyEntropy)
 	if err != nil {
 		return "", err
 	}
@@ -114,14 +113,6 @@ func (s *Service) Delete(ctx context.Context, createdBy string, alias string) er
 		}
 	}
 	return nil
-}
-
-func generateSecretHex(numByte int) (string, error) {
-	bytes := make([]byte, numByte)
-	if _, err := rand.Read(bytes); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(bytes), nil
 }
 
 func keyHash(s string) string {
