@@ -38,7 +38,7 @@ func (m *Manager) AuthRequired(c *gin.Context) {
 			return
 		}
 		user, err := m.user.FindOne(c.Request.Context(), &users.FilterParams{
-			Email: key.CreatedBy,
+			Email: key.Owner,
 		})
 		if err != nil {
 			m.response.Unauthorized(c, "Invalid API Key", err)
@@ -50,7 +50,7 @@ func (m *Manager) AuthRequired(c *gin.Context) {
 			c.Abort()
 			return
 		}
-		c.Set(apiutils.ContextKeyEmail, key.CreatedBy)
+		c.Set(apiutils.ContextKeyEmail, key.Owner)
 		c.Set(apiutils.ContextKeyRole, user.Role)
 
 		c.Next()

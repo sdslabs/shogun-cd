@@ -15,28 +15,28 @@ import (
 
 type APIKeyService interface {
 	Create(ctx context.Context, input *CreateParams) (string, error)
-	List(ctx context.Context, createdBy string) ([]*APIKey, error)
-	Delete(ctx context.Context, createdBy string, alias string) error
+	List(ctx context.Context, owner string) ([]*APIKey, error)
+	Delete(ctx context.Context, owner string, alias string) error
 	Authenticate(ctx context.Context, rawKey string) (*APIKey, error)
 }
 
 var (
 	ErrAliasCollision = errors.New("Alias Already Exists")
 	ErrAuthFailed     = errors.New("API Key Authentication Failed")
-	ErrKeyNotFound    = errors.New("Key Does Not Exist")
 )
 
 type APIKey struct {
 	ID        string    `json:"-"`
 	Alias     string    `json:"alias"`
 	CreatedBy string    `json:"created_by"`
+	Owner     string    `json:"owner"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"-"`
 }
 
 const (
 	prefix     = "shg_"
-	KeyEntropy = 32
+	KeyEntropy = 32 //32 bytes, 256 bits
 )
 
 type Service struct {
@@ -71,6 +71,7 @@ func (s *Service) Authenticate(ctx context.Context, rawKey string) (*APIKey, err
 		ID:        key.ID,
 		Alias:     key.Alias,
 		CreatedBy: key.CreatedBy,
+		Owner:     key.Owner,
 		CreatedAt: key.CreatedAt,
 		UpdatedAt: key.UpdatedAt,
 	}
@@ -89,6 +90,7 @@ func (s *Service) Create(ctx context.Context, input *CreateParams) (string, erro
 		Alias:     input.Alias,
 		KeyHash:   hash,
 		CreatedBy: input.CreatedBy,
+		Owner:     input.Owner,
 	}
 	if err := s.store.Create(ctx, dbKey); err != nil {
 		switch {
@@ -102,15 +104,9 @@ func (s *Service) Create(ctx context.Context, input *CreateParams) (string, erro
 
 }
 
-func (s *Service) Delete(ctx context.Context, createdBy string, alias string) error {
-	err := s.store.Delete(ctx, createdBy, alias)
-	if err != nil {
-		switch {
-		case errors.Is(err, store.ErrRecordNotFound):
-			return ErrKeyNotFound
-		default:
-			return err
-		}
+func (s *Service) Delete(ctx context.Context, owner string, alias string) error {
+	if err := s.store.Delete(ctx, owner, alias); err != nil {
+		return err
 	}
 	return nil
 }
@@ -122,8 +118,8 @@ func keyHash(s string) string {
 	return hex.EncodeToString(hash)
 }
 
-func (s *Service) List(ctx context.Context, createdBy string) ([]*APIKey, error) {
-	dbKeys, err := s.store.List(ctx, createdBy)
+func (s *Service) List(ctx context.Context, owner string) ([]*APIKey, error) {
+	dbKeys, err := s.store.List(ctx, owner)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +128,8 @@ func (s *Service) List(ctx context.Context, createdBy string) ([]*APIKey, error)
 		ak := &APIKey{
 			ID:        dbKey.ID,
 			Alias:     dbKey.Alias,
-			CreatedBy: createdBy,
+			CreatedBy: dbKey.CreatedBy,
+			Owner:     dbKey.Owner,
 			CreatedAt: dbKey.CreatedAt,
 			UpdatedAt: dbKey.UpdatedAt,
 		}

@@ -24,9 +24,11 @@ func (h *Handler) CreateAPIKey(c *gin.Context) {
 	}
 
 	createdBy := apiutils.GetUserEmail(c)
+
 	key, err := h.apiKey.Create(ctx, &apikeys.CreateParams{
 		Alias:     req.Alias,
 		CreatedBy: createdBy,
+		Owner:     req.Owner,
 	})
 	if err != nil {
 		switch {
@@ -43,10 +45,12 @@ func (h *Handler) CreateAPIKey(c *gin.Context) {
 		APIKey    string `json:"api_key"`
 		Alias     string `json:"alias"`
 		CreatedBy string `json:"created_by"`
+		Owner     string `json:"owner"`
 	}{
 		APIKey:    key,
 		Alias:     req.Alias,
 		CreatedBy: createdBy,
+		Owner:     req.Owner,
 	}
 
 	h.response.Created(c, "New API Key Created", response)
@@ -55,8 +59,8 @@ func (h *Handler) CreateAPIKey(c *gin.Context) {
 func (h *Handler) ListAllAPIKeys(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
 	defer cancel()
-	createdBy := apiutils.GetUserEmail(c)
-	data, err := h.apiKey.List(ctx, createdBy)
+	owner := c.Query("owner")
+	data, err := h.apiKey.List(ctx, owner)
 	if err != nil {
 		h.response.ServerError(c, err)
 		return
@@ -69,15 +73,14 @@ func (h *Handler) DeleteAPIKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
 	defer cancel()
 	alias := c.Param("alias")
-	createdBy := apiutils.GetUserEmail(c)
-	err := h.apiKey.Delete(ctx, createdBy, alias)
+	owner := c.Query("owner")
+	if owner == "" {
+		h.response.BadRequest(c, "Owner is required", nil)
+		return
+	}
+	err := h.apiKey.Delete(ctx, owner, alias)
 	if err != nil {
-		switch {
-		case errors.Is(err, apikeys.ErrKeyNotFound):
-			h.response.NotFound(c, "Key Not Found", err)
-		default:
-			h.response.ServerError(c, err)
-		}
+		h.response.ServerError(c, err)
 		return
 	}
 
