@@ -10,6 +10,7 @@ import (
 	"github.com/kunalvirwal/shogun-cd/api/dto"
 	"github.com/kunalvirwal/shogun-cd/api/http/apiutils"
 	"github.com/kunalvirwal/shogun-cd/internal/apikeys"
+	"github.com/kunalvirwal/shogun-cd/internal/models"
 )
 
 func (h *Handler) CreateAPIKey(c *gin.Context) {
@@ -24,6 +25,11 @@ func (h *Handler) CreateAPIKey(c *gin.Context) {
 	}
 
 	createdBy := apiutils.GetUserEmail(c)
+	role := apiutils.GetUserRole(c)
+	if role != models.RoleAdmin && createdBy != req.Owner {
+		h.response.Forbidden(c, "Can't make API Key for someone else", nil)
+		return
+	}
 
 	key, err := h.apiKey.Create(ctx, &apikeys.CreateParams{
 		Alias:     req.Alias,
@@ -60,6 +66,12 @@ func (h *Handler) ListAllAPIKeys(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
 	defer cancel()
 	owner := c.Query("owner")
+	role := apiutils.GetUserRole(c)
+	createdBy := apiutils.GetUserEmail(c)
+	if role != models.RoleAdmin && owner != createdBy {
+		h.response.Forbidden(c, "Can only list your API Keys", nil)
+		return
+	}
 	data, err := h.apiKey.List(ctx, owner)
 	if err != nil {
 		h.response.ServerError(c, err)
@@ -74,6 +86,12 @@ func (h *Handler) DeleteAPIKey(c *gin.Context) {
 	defer cancel()
 	alias := c.Param("alias")
 	owner := c.Query("owner")
+	role := apiutils.GetUserRole(c)
+	createdBy := apiutils.GetUserEmail(c)
+	if role != models.RoleAdmin && owner != createdBy {
+		h.response.Forbidden(c, "Can only delete your API keys", nil)
+		return
+	}
 	if owner == "" {
 		h.response.BadRequest(c, "Owner is required", nil)
 		return

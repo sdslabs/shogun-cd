@@ -21,6 +21,14 @@ func initRoutes(router *gin.Engine, m *middlewares.Manager, h *controllers.Handl
 		webhook.POST("/:slug", h.HandleWebhook)
 	}
 
+	key := router.Group("/api-keys")
+	key.Use(m.AuthRequired)
+	{
+		key.POST("", h.CreateAPIKey)
+		key.GET("", h.ListAllAPIKeys)
+		key.DELETE("/:alias", h.DeleteAPIKey)
+	}
+
 	admin := router.Group("/admin")
 	admin.Use(m.AuthRequired, m.VerifyAdmin)
 	{
