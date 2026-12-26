@@ -9,14 +9,53 @@ import (
 	"github.com/spf13/cobra"
 )
 
+type createKey struct {
+	owner string
+}
+
 func newAPIKeyCommand(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "key",
 		Short: "API Key command",
-		Long:  "Delete and List API Keys",
+		Long:  "Create, Delete and List API Keys",
 	}
 	cmd.AddCommand(newDeleteAPIKey(f))
 	cmd.AddCommand(newAPIKeyListCommand(f))
+	cmd.AddCommand(newCreateAPIKeyCommand(f))
+	return cmd
+}
+
+func newCreateAPIKeyCommand(f *Factory) *cobra.Command {
+	k := &createKey{}
+	cmd := &cobra.Command{
+		Use:   "create [alias]",
+		Short: "Create API Key",
+		Long:  "Create an API key. Random alias is given if not provided as an argument. Only admins can create keys for others.",
+		Args:  cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			alias := randomAlias()
+			if len(args) == 1 {
+				alias = args[0]
+			}
+			owner := k.owner
+			if owner == "" {
+				owner = f.getEmail()
+			}
+			if owner == "" {
+				return fmt.Errorf("no owner: log in with --email first, or pass --owner")
+			}
+			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			key, err := c.CreateAPIKey(alias, owner)
+			if err != nil {
+				return err
+			}
+			fmt.Printf("API key %s created for %s\n", alias, owner)
+			fmt.Println(key)
+			fmt.Fprintln(os.Stderr, "Copy this key now. It will not be shown again.")
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&k.owner, "owner", "", "Email of the key's owner (admins only; defaults to you)")
 	return cmd
 }
 

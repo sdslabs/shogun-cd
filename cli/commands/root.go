@@ -79,3 +79,10 @@ func validateName(p string) error {
 	}
 	return nil
 }
+
+func (f *Factory) getEmail() string {
+	if cfg, err := config.Load(); err == nil {
+		return cfg.Email
+	}
+	return ""
+}
