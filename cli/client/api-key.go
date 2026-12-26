@@ -35,7 +35,7 @@ type createAPIKeyResponse struct {
 }
 
 func (c *Client) CreateAPIKey(alias string, owner string) (string, error) {
-	url := c.server + "/api-keys"
+	endpoint := c.server + "/api-keys"
 	body, err := json.Marshal(struct {
 		Alias string `json:"alias"`
 		Owner string `json:"owner"`
@@ -46,7 +46,7 @@ func (c *Client) CreateAPIKey(alias string, owner string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to encode request: %w", err)
 	}
-	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return "", fmt.Errorf("failed to create request: %w", err)
 	}
@@ -72,9 +72,9 @@ func (c *Client) CreateAPIKey(alias string, owner string) (string, error) {
 	return result.Data.APIKey, nil
 }
 
-func (c *Client) DeleteAPIKey(alias string) error {
-	url := c.server + "/api-keys/" + alias
-	req, err := http.NewRequest(http.MethodDelete, url, nil)
+func (c *Client) DeleteAPIKey(alias string, owner string) error {
+	endpoint := c.server + "/api-keys/" + url.PathEscape(alias) + "?owner=" + url.QueryEscape(owner)
+	req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create request: %w", err)
 	}

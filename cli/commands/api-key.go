@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-type createKey struct {
+type apiKey struct {
 	owner string
 }
 
@@ -31,7 +31,7 @@ func newAPIKeyCommand(f *Factory) *cobra.Command {
 }
 
 func newCreateAPIKeyCommand(f *Factory) *cobra.Command {
-	k := &createKey{}
+	k := &apiKey{}
 	cmd := &cobra.Command{
 		Use:   "create [alias]",
 		Short: "Create API Key",
@@ -65,24 +65,30 @@ func newCreateAPIKeyCommand(f *Factory) *cobra.Command {
 }
 
 func newDeleteAPIKey(f *Factory) *cobra.Command {
+	k := &apiKey{}
 	cmd := &cobra.Command{
-		Use:   "delete",
+		Use:   "delete <alias>",
 		Short: "Delete API Key",
 		Long:  "API Key, enter alias as argument to delete that API key",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			alias := args[0]
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
-			if alias == "" {
-				return fmt.Errorf("Alias to be provided as argument")
+			owner := k.owner
+			if owner == "" {
+				owner = f.getEmail()
 			}
-			if err := c.DeleteAPIKey(alias); err != nil {
+			if owner == "" {
+				return fmt.Errorf("no owner: log in with --email first, or pass --owner")
+			}
+			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			if err := c.DeleteAPIKey(alias, owner); err != nil {
 				return err
 			}
 			fmt.Println("API Key deleted")
 			return nil
 		},
 	}
+	cmd.Flags().StringVar(&k.owner, "owner", "", "Email of the user (for admin only)")
 	return cmd
 }
 
