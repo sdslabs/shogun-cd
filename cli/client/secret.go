@@ -50,13 +50,12 @@ func (c *Client) ListSecret() ([]secretInfo, error) {
 	return result.Data, nil
 }
 
-func (c *Client) SetSecret(name, value string) error {
-	s := secret{
-		Name:  name,
-		Value: value,
+func (c *Client) SetSecret(values map[string]string) error {
+	list := make([]secret, 0, len(values))
+	for name, value := range values {
+		list = append(list, secret{Name: name, Value: value})
 	}
-	secret := []secret{s}
-	body, err := json.Marshal(secret)
+	body, err := json.Marshal(list)
 	if err != nil {
 		return fmt.Errorf("failed to encode request: %w", err)
 	}

@@ -3,13 +3,13 @@ package commands
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
 
 type secret struct {
-	name string
 	file string
 }
 
@@ -52,28 +52,26 @@ func newListSecretCommand(f *Factory) *cobra.Command {
 func newSetSecretCommand(f *Factory) *cobra.Command {
 	s := &secret{}
 	cmd := &cobra.Command{
-		Use:   "set",
+		Use:   "set [name]",
 		Short: "Set Shogun Secret",
-		Long:  "Shogun Secret, set secret using flag, env var or through interactive prompt",
-		Args:  cobra.NoArgs,
+		Long:  "Shogun Secret, set secret through interactive prompt or multiple through file using --file flag",
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c, err := f.newClient()
 			if err != nil {
 				return err
 			}
-			secret, err := s.getSecret()
+			secrets, err := s.getSecrets(args)
 			if err != nil {
 				return err
 			}
-			if err := c.SetSecret(s.name, secret); err != nil {
+			if err := c.SetSecret(secrets); err != nil {
 				return err
 			}
 			fmt.Println("Shogun secret set")
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&s.name, "name", "", "Set name for secret")
-	cmd.MarkFlagRequired("name")
 	cmd.Flags().StringVar(&s.file, "file", "", "Enter the file to find secret in")
 	return cmd
 }
@@ -100,25 +98,49 @@ func newDeleteSecretCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func (s *secret) getSecret() (string, error) {
-	if s.file != "" {
-		value, err := os.ReadFile(s.file)
+func (s *secret) getSecrets(args []string) (map[string]string, error) {
+	switch {
+	case len(args) == 1 && s.file != "":
+		return nil, fmt.Errorf("give either a name or --file, not both")
+
+	case s.file != "":
+		data, err := os.ReadFile(s.file)
 		if err != nil {
-			return "", err
+			return nil, fmt.Errorf("failed to read %s: %w", s.file, err)
 		}
-		return string(value), nil
+		var lines []string
+		for _, line := range strings.Split(string(data), "\n") {
+			line = strings.TrimRight(line, "\r")
+			trimmed := strings.TrimSpace(line)
+			if trimmed == "" {
+				continue
+			}
+			lines = append(lines, line)
+		}
+		secrets, err := parseKeyValues(lines)
+		if err != nil {
+			return nil, err
+		}
+		if len(secrets) == 0 {
+			return nil, fmt.Errorf("no secrets found in %s", s.file)
+		}
+		return secrets, nil
+
+	case len(args) == 1:
+		fmt.Print("Secret: ")
+		value, err := term.ReadPassword(int(os.Stdin.Fd()))
+		if err != nil {
+			return nil, fmt.Errorf("failed to read secret: %w", err)
+		}
+		fmt.Println()
+		if len(value) == 0 {
+			return nil, fmt.Errorf("secret value required")
+		}
+		secrets := make(map[string]string)
+		secrets[args[0]] = string(value)
+		return secrets, nil
+
+	default:
+		return nil, fmt.Errorf("give a secret name, or --file with NAME=VALUE lines")
 	}
-	if env := os.Getenv("SHOGUN_SECRET"); env != "" {
-		return env, nil
-	}
-	fmt.Print("Secret: ")
-	secret, err := term.ReadPassword(int(os.Stdin.Fd()))
-	if err != nil {
-		return "", err
-	}
-	fmt.Println()
-	if len(secret) == 0 {
-		return "", fmt.Errorf("secret required: type it at the prompt, set SHOGUN_SECRET or give file address using flag")
-	}
-	return string(secret), nil
 }
