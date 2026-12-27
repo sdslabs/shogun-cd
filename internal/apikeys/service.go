@@ -112,10 +112,8 @@ func (s *service) Delete(ctx context.Context, owner string, alias string) error 
 }
 
 func keyHash(s string) string {
-	h := sha256.New()
-	h.Write([]byte(s))
-	hash := h.Sum(nil)
-	return hex.EncodeToString(hash)
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:])
 }
 
 func (s *service) List(ctx context.Context, owner string) ([]*APIKey, error) {
