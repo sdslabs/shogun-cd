@@ -35,7 +35,7 @@ type APIKey struct {
 }
 
 const (
-	prefix     = "shg_"
+	prefix     = "shogun_"
 	KeyEntropy = 32 //32 bytes, 256 bits
 )
 

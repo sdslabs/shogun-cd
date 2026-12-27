@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	prefix = "shg_"
+	prefix = "shogun_"
 )
 
 func (m *Manager) AuthRequired(c *gin.Context) {
