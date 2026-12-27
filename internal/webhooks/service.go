@@ -44,7 +44,7 @@ type Webhook struct {
 	IsActive bool `json:"is_active"`
 }
 
-type Service struct {
+type service struct {
 	registry     map[string]*Webhook
 	orchestrator orchestrator.Orchestrator
 	store        store.WebhookStore
@@ -54,7 +54,7 @@ type Service struct {
 }
 
 func NewWebhookService(l utils.Logger, o orchestrator.Orchestrator, s *store.Store, e encryption.EncryptionService) WebhookService {
-	svc := &Service{
+	svc := &service{
 		registry:     make(map[string]*Webhook),
 		orchestrator: o,
 		store:        s.Webhook,

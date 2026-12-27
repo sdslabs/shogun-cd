@@ -7,7 +7,7 @@ import (
 	"github.com/kunalvirwal/shogun-cd/internal/store"
 )
 
-func (s *Service) SetStatus(ctx context.Context, slug string, isActive bool) error {
+func (s *service) SetStatus(ctx context.Context, slug string, isActive bool) error {
 
 	if err := s.store.SetStatus(ctx, slug, isActive); err != nil {
 		switch {

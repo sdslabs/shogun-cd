@@ -10,7 +10,7 @@ import (
 )
 
 // fetches webhook info, verifies payload, and runs the pipeline
-func (s *Service) Resolve(ctx context.Context, slug string, headers http.Header, body []byte) (*Webhook, error) {
+func (s *service) Resolve(ctx context.Context, slug string, headers http.Header, body []byte) (*Webhook, error) {
 
 	s.mu.RLock()
 	hookPtr, exists := s.registry[slug]

@@ -15,7 +15,7 @@ const (
 	SecretEntropy = 32
 )
 
-func (s *Service) Create(ctx context.Context, input *CreateParams) (*Webhook, error) {
+func (s *service) Create(ctx context.Context, input *CreateParams) (*Webhook, error) {
 	var secret string
 	var err error
 
