@@ -192,10 +192,7 @@ func newWebhookListCommand(f *Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if len(webhook) == 0 {
-				fmt.Println("No webhook found")
-				return nil
-			}
+
 			write := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
 			defer write.Flush()
 			fmt.Fprintln(write, "Slug\tPipeline\tAlias\tCreated By\tCreated At\tActive")

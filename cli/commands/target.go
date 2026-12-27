@@ -28,10 +28,6 @@ func newTargetListCommand(f *Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if len(data) == 0 {
-				fmt.Println("No targets found")
-				return nil
-			}
 			write := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
 			defer write.Flush()
 			fmt.Fprintln(write, "Name\tType\tHost\tUser\tPort\tAccess Secret")

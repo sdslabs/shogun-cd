@@ -39,10 +39,6 @@ func newListSecretCommand(f *Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if len(secrets) == 0 {
-				fmt.Println("No secrets found")
-				return nil
-			}
 			for _, s := range secrets {
 				fmt.Printf("Name: %s\n", s.Name)
 			}

@@ -42,10 +42,6 @@ func newPipelineListCommand(f *Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if len(pipelines) == 0 {
-				fmt.Println("No record found")
-				return nil
-			}
 			write := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
 			defer write.Flush()
 			fmt.Fprintf(write, "Name\tEnabled\tRun ID\tTrigger Kind\tStatus\tSuccess\tStarted At\tFinished At\n")
@@ -119,10 +115,6 @@ func newPipelineRunListCommand(f *Factory) *cobra.Command {
 			runs, err := c.ListPipelineRun(r.pipeline, r.runID)
 			if err != nil {
 				return err
-			}
-			if len(runs) == 0 {
-				fmt.Println("No record found")
-				return nil
 			}
 			fmt.Println("Pipeline:", r.pipeline)
 			fmt.Println()
