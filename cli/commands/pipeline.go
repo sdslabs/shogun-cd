@@ -36,6 +36,7 @@ func newPipelineListCommand(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List all pipelines",
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
 			pipelines, err := c.ListAllPipelines()
