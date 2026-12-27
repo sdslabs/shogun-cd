@@ -255,8 +255,7 @@ func newWebhookListCommand(f *Factory) *cobra.Command {
 			defer write.Flush()
 			fmt.Fprintln(write, "Slug\tPipeline\tAlias\tCreated By\tCreated At\tActive")
 			for _, w := range webhook {
-				fmt.Fprintf(write, "%s\t%s\t%s\t%s\t%s\t%t", w.Slug, w.Pipeline, w.Alias, w.CreatedBy, w.CreatedAt.Format("02-Jan-2006 15:04"), w.IsActive)
-				fmt.Fprintln(write, "")
+				fmt.Fprintf(write, "%s\t%s\t%s\t%s\t%s\t%t\n", w.Slug, w.Pipeline, w.Alias, w.CreatedBy, w.CreatedAt.Format("02-Jan-2006 15:04"), w.IsActive)
 			}
 			return nil
 		},
