@@ -7,6 +7,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/kunalvirwal/shogun-cd/cli/config"
+	"github.com/kunalvirwal/shogun-cd/internal/utils"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
@@ -111,7 +112,7 @@ func newWebhookCreateCommand(f *Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := validateName(create.pipeline); err != nil {
+			if err := utils.ValidateName(create.pipeline); err != nil {
 				return err
 			}
 			slug, secret, err := c.CreateWebhook(create.pipeline, create.alias)
@@ -241,7 +242,7 @@ func newWebhookListCommand(f *Factory) *cobra.Command {
 				return err
 			}
 			if l.pipeline != "" {
-				if err := validateName(l.pipeline); err != nil {
+				if err := utils.ValidateName(l.pipeline); err != nil {
 					return err
 				}
 			}

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"regexp"
 
 	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/kunalvirwal/shogun-cd/cli/config"
@@ -70,15 +69,6 @@ func (f *Factory) getCredentials() string {
 		}
 	}
 	return ""
-}
-
-var match = regexp.MustCompile(`^[a-z0-9_-]+$`)
-
-func validateName(p string) error {
-	if !match.MatchString(p) {
-		return fmt.Errorf("Please enter a valid name [a-z0-9_-]")
-	}
-	return nil
 }
 
 func (f *Factory) getEmail() string {

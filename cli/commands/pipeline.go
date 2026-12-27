@@ -5,6 +5,7 @@ import (
 	"os"
 	"text/tabwriter"
 
+	"github.com/kunalvirwal/shogun-cd/internal/utils"
 	"github.com/spf13/cobra"
 )
 
@@ -75,7 +76,7 @@ func newPipelineRunCommand(f *Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := validateName(r.pipeline); err != nil {
+			if err := utils.ValidateName(r.pipeline); err != nil {
 				return err
 			}
 			values, err := parseKeyValues(r.values)
@@ -108,7 +109,7 @@ func newPipelineRunListCommand(f *Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := validateName(r.pipeline); err != nil {
+			if err := utils.ValidateName(r.pipeline); err != nil {
 				return err
 			}
 			runs, err := c.ListPipelineRun(r.pipeline, r.runID)
