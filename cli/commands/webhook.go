@@ -122,6 +122,7 @@ func newWebhookCreateCommand(f *Factory) *cobra.Command {
 			fmt.Println("Webhook created with pipeline name:", create.pipeline, "and alias:", create.alias)
 			fmt.Println("Slug:", slug)
 			fmt.Println("Secret:", secret)
+			fmt.Fprintln(os.Stderr, "Copy this key now. It will not be shown again.")
 			data, err := config.Load()
 			if err != nil {
 				return fmt.Errorf("failed to load config: %w", err)
