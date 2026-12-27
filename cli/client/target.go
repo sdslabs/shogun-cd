@@ -23,8 +23,8 @@ type targetResponse struct {
 }
 
 func (c *Client) ListTarget() ([]targetInfo, error) {
-	url := c.server + "/system/targets"
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+	endpoint := c.server + "/system/targets"
+	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %v", err)
 	}

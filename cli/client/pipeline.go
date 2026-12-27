@@ -61,8 +61,8 @@ type pipelineRunListResponse struct {
 }
 
 func (c *Client) ListAllPipelines() ([]pipelineData, error) {
-	url := c.server + "/system/pipelines"
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+	endpoint := c.server + "/system/pipelines"
+	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
@@ -88,7 +88,7 @@ func (c *Client) ListAllPipelines() ([]pipelineData, error) {
 }
 
 func (c *Client) RunPipeline(pipeline string, values map[string]string) (uint, error) {
-	url := c.server + "/admin/pipeline/" + pipeline + "/run"
+	endpoint := c.server + "/admin/pipeline/" + pipeline + "/run"
 	body, err := json.Marshal(struct {
 		Values map[string]string `json:"values"`
 	}{
@@ -97,7 +97,7 @@ func (c *Client) RunPipeline(pipeline string, values map[string]string) (uint, e
 	if err != nil {
 		return 0, fmt.Errorf("failed to encode request: %w", err)
 	}
-	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return 0, fmt.Errorf("failed to create request: %v", err)
 	}
@@ -124,11 +124,11 @@ func (c *Client) RunPipeline(pipeline string, values map[string]string) (uint, e
 }
 
 func (c *Client) ListPipelineRun(pipeline string, runID uint) ([]pipelineRun, error) {
-	url := c.server + "/pipelines/" + pipeline + "/runs"
+	endpoint := c.server + "/pipelines/" + pipeline + "/runs"
 	if runID != 0 {
-		url = url + "/" + fmt.Sprint(runID)
+		endpoint = endpoint + "/" + fmt.Sprint(runID)
 	}
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %v", err)
 	}

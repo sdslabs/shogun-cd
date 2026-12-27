@@ -40,8 +40,8 @@ type webhookResponse struct {
 }
 
 func (c *Client) TriggerWebhook(slug string, body []byte, secret string) error {
-	url := c.server + "/hook/" + slug
-	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	endpoint := c.server + "/hook/" + slug
+	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return fmt.Errorf("failed to create request: %v", err)
 	}
@@ -70,8 +70,8 @@ func (c *Client) CreateWebhook(pipeline string, alias string) (string, string, e
 	if err != nil {
 		return "", "", fmt.Errorf("failed to encode request: %w", err)
 	}
-	url := c.server + "/admin/hook"
-	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	endpoint := c.server + "/admin/hook"
+	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return "", "", fmt.Errorf("failed to create request: %v", err)
 	}
@@ -99,8 +99,8 @@ func (c *Client) CreateWebhook(pipeline string, alias string) (string, string, e
 }
 
 func (c *Client) DeleteWebhook(slug string) error {
-	url := c.server + "/admin/hook/" + slug
-	req, err := http.NewRequest(http.MethodDelete, url, nil)
+	endpoint := c.server + "/admin/hook/" + slug
+	req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create request: %w", err)
 	}
@@ -117,8 +117,8 @@ func (c *Client) DeleteWebhook(slug string) error {
 }
 
 func (c *Client) DeactivateWebhook(slug string) error {
-	url := c.server + "/admin/hook/" + slug + "/pause"
-	req, err := http.NewRequest(http.MethodPatch, url, nil)
+	endpoint := c.server + "/admin/hook/" + slug + "/pause"
+	req, err := http.NewRequest(http.MethodPatch, endpoint, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create request: %w", err)
 	}
@@ -134,8 +134,8 @@ func (c *Client) DeactivateWebhook(slug string) error {
 }
 
 func (c *Client) ActivateWebhook(slug string) error {
-	url := c.server + "/admin/hook/" + slug + "/resume"
-	req, err := http.NewRequest(http.MethodPatch, url, nil)
+	endpoint := c.server + "/admin/hook/" + slug + "/resume"
+	req, err := http.NewRequest(http.MethodPatch, endpoint, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create request: %w", err)
 	}
@@ -151,11 +151,11 @@ func (c *Client) ActivateWebhook(slug string) error {
 }
 
 func (c *Client) ListWebhooks(pipeline string) ([]webhookListInfo, error) {
-	url := c.server + "/hook"
+	endpoint := c.server + "/hook"
 	if pipeline != "" {
-		url = url + "/" + pipeline
+		endpoint = endpoint + "/" + pipeline
 	}
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}

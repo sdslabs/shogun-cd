@@ -20,7 +20,7 @@ type loginResponse struct {
 }
 
 func (c *Client) Login(email string, password string) (string, error) {
-	url := c.server + "/auth/login"
+	endpoint := c.server + "/auth/login"
 	body, err := json.Marshal(struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
@@ -31,7 +31,7 @@ func (c *Client) Login(email string, password string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to encode login request: %w", err)
 	}
-	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return "", fmt.Errorf("failed to create request: %v", err)
 	}

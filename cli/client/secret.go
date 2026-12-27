@@ -24,8 +24,8 @@ type secretResponse struct {
 }
 
 func (c *Client) ListSecret() ([]secretInfo, error) {
-	route := c.server + "/admin/secrets"
-	req, err := http.NewRequest(http.MethodGet, route, nil)
+	endpoint := c.server + "/admin/secrets"
+	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %v", err)
 	}
@@ -59,8 +59,8 @@ func (c *Client) SetSecret(values map[string]string) error {
 	if err != nil {
 		return fmt.Errorf("failed to encode request: %w", err)
 	}
-	url := c.server + "/admin/secrets"
-	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	endpoint := c.server + "/admin/secrets"
+	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return fmt.Errorf("failed to create request: %v", err)
 	}
@@ -77,8 +77,8 @@ func (c *Client) SetSecret(values map[string]string) error {
 }
 
 func (c *Client) DeleteSecret(name string) error {
-	url := c.server + "/admin/secrets/" + name
-	req, err := http.NewRequest(http.MethodDelete, url, nil)
+	endpoint := c.server + "/admin/secrets/" + name
+	req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create request: %v", err)
 	}
