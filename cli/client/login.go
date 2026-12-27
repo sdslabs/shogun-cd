@@ -55,29 +55,3 @@ func (c *Client) Login(email string, password string) (string, error) {
 	return result.Data.Token, nil
 
 }
-
-func (c *Client) APIKeyLogin(key string) (string, error) {
-	url := c.server + "/auth/login/api-keys"
-	req, err := http.NewRequest(http.MethodGet, url, nil)
-	if err != nil {
-		return "", fmt.Errorf("failed to create request: %v", err)
-	}
-	req.Header.Set("Authorization", "Bearer "+key)
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("failed to reach server")
-	}
-	defer resp.Body.Close()
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", fmt.Errorf("failed to read response: %v", err)
-	}
-	var result loginResponse
-	if err := json.Unmarshal(respBody, &result); err != nil {
-		return "", fmt.Errorf("invalid response from server: %v", err)
-	}
-	if !result.Success {
-		return "", fmt.Errorf("login failed (%s): %s", resp.Status, result.Message)
-	}
-	return result.Data.Email, nil
-}
