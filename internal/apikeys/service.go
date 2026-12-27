@@ -39,20 +39,20 @@ const (
 	KeyEntropy = 32 //32 bytes, 256 bits
 )
 
-type Service struct {
+type service struct {
 	store  store.APIKeyStore
 	logger utils.Logger
 }
 
 func NewAPIKeyService(l utils.Logger, s *store.Store) APIKeyService {
-	svc := &Service{
+	svc := &service{
 		store:  s.APIKey,
 		logger: l,
 	}
 	return svc
 }
 
-func (s *Service) Authenticate(ctx context.Context, rawKey string) (*APIKey, error) {
+func (s *service) Authenticate(ctx context.Context, rawKey string) (*APIKey, error) {
 	if !strings.HasPrefix(rawKey, prefix) {
 		return nil, ErrAuthFailed
 	}
@@ -78,7 +78,7 @@ func (s *Service) Authenticate(ctx context.Context, rawKey string) (*APIKey, err
 	return ak, nil
 }
 
-func (s *Service) Create(ctx context.Context, input *CreateParams) (string, error) {
+func (s *service) Create(ctx context.Context, input *CreateParams) (string, error) {
 	temp, err := utils.GenerateSecretHex(KeyEntropy)
 	if err != nil {
 		return "", err
@@ -104,7 +104,7 @@ func (s *Service) Create(ctx context.Context, input *CreateParams) (string, erro
 
 }
 
-func (s *Service) Delete(ctx context.Context, owner string, alias string) error {
+func (s *service) Delete(ctx context.Context, owner string, alias string) error {
 	if err := s.store.Delete(ctx, owner, alias); err != nil {
 		return err
 	}
@@ -118,7 +118,7 @@ func keyHash(s string) string {
 	return hex.EncodeToString(hash)
 }
 
-func (s *Service) List(ctx context.Context, owner string) ([]*APIKey, error) {
+func (s *service) List(ctx context.Context, owner string) ([]*APIKey, error) {
 	dbKeys, err := s.store.List(ctx, owner)
 	if err != nil {
 		return nil, err
