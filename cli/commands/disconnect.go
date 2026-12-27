@@ -19,9 +19,10 @@ func newDisconnectCommand() *cobra.Command {
 				return fmt.Errorf("failed to load config data: %w", err)
 			}
 			cfg := &config.Config{
-				APIKey: data.APIKey,
-				Email:  data.Email,
-				Server: "",
+				APIKey:   data.APIKey,
+				Email:    data.Email,
+				Webhooks: data.Webhooks,
+				Server:   "",
 			}
 			if err := config.Save(cfg); err != nil {
 				return fmt.Errorf("failed to disconnect: %w", err)

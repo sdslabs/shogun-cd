@@ -38,14 +38,19 @@ func newLoginCommand(f *Factory) *cobra.Command {
 			}
 			c = client.NewClient(f.getServer(), token, f.http)
 			alias := randomAlias()
+			data, err := config.Load()
+			if err != nil {
+				return fmt.Errorf("failed to load config data: %w", err)
+			}
 			key, err := c.CreateAPIKey(alias, l.loginEmail)
 			if err != nil {
 				return fmt.Errorf("failed to create api key: %w", err)
 			}
 			cfg := &config.Config{
-				Email:  l.loginEmail,
-				APIKey: key,
-				Server: f.getServer(),
+				Email:    l.loginEmail,
+				APIKey:   key,
+				Webhooks: data.Webhooks,
+				Server:   f.getServer(),
 			}
 			if err := config.Save(cfg); err != nil {
 				return fmt.Errorf("failed to save key: %w", err)

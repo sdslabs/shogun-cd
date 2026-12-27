@@ -6,6 +6,7 @@ import (
 	"os"
 	"text/tabwriter"
 
+	"github.com/kunalvirwal/shogun-cd/cli/config"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
@@ -53,7 +54,7 @@ func newWebhookTriggerCommand(f *Factory) *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("failed to encode payload: %w", err)
 			}
-			secret, err := t.getSecret()
+			secret, err := t.getSecret(slug)
 			if err != nil {
 				return err
 			}
@@ -73,9 +74,18 @@ func newWebhookTriggerCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func (t *trigger) getSecret() (string, error) {
+func (t *trigger) getSecret(slug string) (string, error) {
 	if env := os.Getenv("SHOGUN_WEBHOOK_SECRET"); env != "" {
 		return env, nil
+	}
+	cfg, err := config.Load()
+	if err != nil {
+		return "", fmt.Errorf("failed to load config file: %w", err)
+	}
+	for _, w := range cfg.Webhooks {
+		if w.Slug == slug {
+			return w.Secret, nil
+		}
 	}
 	fmt.Print("Secret: ")
 	secret, err := term.ReadPassword(int(os.Stdin.Fd()))
@@ -111,6 +121,19 @@ func newWebhookCreateCommand(f *Factory) *cobra.Command {
 			fmt.Println("Webhook created with pipeline name:", create.pipeline, "and alias:", create.alias)
 			fmt.Println("Slug:", slug)
 			fmt.Println("Secret:", secret)
+			data, err := config.Load()
+			if err != nil {
+				return fmt.Errorf("failed to load config: %w", err)
+			}
+			cfg := &config.Config{
+				APIKey:   data.APIKey,
+				Email:    data.Email,
+				Server:   data.Server,
+				Webhooks: append(data.Webhooks, config.HookInfo{Slug: slug, Secret: secret}),
+			}
+			if err := config.Save(cfg); err != nil {
+				return fmt.Errorf("webhook created but not saved to config: %w", err)
+			}
 
 			return nil
 		},
@@ -157,6 +180,26 @@ func newWebhookDeactivateCommand(f *Factory) *cobra.Command {
 			if err := c.DeactivateWebhook(slug); err != nil {
 				return err
 			}
+			data, err := config.Load()
+			if err != nil {
+				return fmt.Errorf("failed to load config: %w", err)
+			}
+			hooks := make([]config.HookInfo, 0, len(data.Webhooks))
+			for _, w := range data.Webhooks {
+				if w.Slug != slug {
+					hooks = append(hooks, w)
+				}
+			}
+			cfg := &config.Config{
+				APIKey:   data.APIKey,
+				Email:    data.Email,
+				Server:   data.Server,
+				Webhooks: hooks,
+			}
+			if err := config.Save(cfg); err != nil {
+				return fmt.Errorf("webhook created but not saved to config: %w", err)
+			}
+
 			fmt.Println("Webhook deactivated:", slug)
 			return nil
 		},

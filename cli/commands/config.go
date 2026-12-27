@@ -2,6 +2,8 @@ package commands
 
 import (
 	"fmt"
+	"os"
+	"text/tabwriter"
 
 	"github.com/kunalvirwal/shogun-cd/cli/config"
 	"github.com/spf13/cobra"
@@ -19,10 +21,17 @@ func newConfigCommand() *cobra.Command {
 			}
 			if cfg.APIKey == "" {
 				fmt.Println("API Key does not exist")
-				fmt.Printf("Email: %s\nServer: %s\n", cfg.Email, cfg.Server)
-				return nil
+			} else {
+				fmt.Println("API Key: shogun_************")
 			}
-			fmt.Printf("API Key: shogun_************\nEmail: %s\nServer: %s\n", cfg.Email, cfg.Server)
+			fmt.Printf("Email: %s\nServer: %s\n", cfg.Email, cfg.Server)
+			fmt.Printf("Webhooks\n")
+			write := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
+			defer write.Flush()
+			fmt.Fprintln(write, "Slug\tSecret")
+			for _, w := range cfg.Webhooks {
+				fmt.Fprintf(write, "%s\t********\n", w.Slug)
+			}
 			return nil
 		},
 	}

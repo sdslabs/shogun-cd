@@ -10,9 +10,15 @@ import (
 )
 
 type Config struct {
-	APIKey string `yaml:"api_key,omitempty"`
-	Email  string `yaml:"email,omitempty"`
-	Server string `yaml:"server"`
+	APIKey   string     `yaml:"api_key,omitempty"`
+	Email    string     `yaml:"email,omitempty"`
+	Server   string     `yaml:"server"`
+	Webhooks []HookInfo `yaml:"webhooks,omitempty"`
+}
+
+type HookInfo struct {
+	Slug   string `yaml:"slug"`
+	Secret string `yaml:"secret"`
 }
 
 func GetPath() (string, error) {
