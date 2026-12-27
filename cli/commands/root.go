@@ -65,9 +65,7 @@ func (f *Factory) getCredentials() string {
 		if cfg.APIKey != "" {
 			return cfg.APIKey
 		}
-		return cfg.Token
 	}
-
 	return ""
 }
 

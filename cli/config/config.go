@@ -12,7 +12,6 @@ import (
 type Config struct {
 	APIKey string `yaml:"api_key,omitempty"`
 	Email  string `yaml:"email,omitempty"`
-	Token  string `yaml:"token,omitempty"`
 	Server string `yaml:"server"`
 }
 

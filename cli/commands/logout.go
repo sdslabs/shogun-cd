@@ -21,7 +21,6 @@ func newLogoutCommand() *cobra.Command {
 			cfg := &config.Config{
 				APIKey: "",
 				Email:  "",
-				Token:  "",
 				Server: data.Server,
 			}
 			if err := config.Save(cfg); err != nil {
