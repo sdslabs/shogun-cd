@@ -115,7 +115,7 @@ func newAPIKeyListCommand(f *Factory) *cobra.Command {
 			defer write.Flush()
 			fmt.Fprintln(write, "Alias\tOwner\tCreated By\tCreated At")
 			for _, k := range keys {
-				fmt.Fprintf(write, "%s\t%s\t%s\t%s\n", k.Alias, k.Owner, k.CreatedBy, k.CreatedAt.Format("2006-01-02 15:04"))
+				fmt.Fprintf(write, "%s\t%s\t%s\t%s\n", k.Alias, k.Owner, k.CreatedBy, k.CreatedAt.Format("02-Jan-2006 15:04"))
 			}
 			return nil
 		},

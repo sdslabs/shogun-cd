@@ -49,9 +49,9 @@ func newPipelineListCommand(f *Factory) *cobra.Command {
 			for _, p := range pipelines {
 				switch {
 				case p.LastRun != nil && p.LastRun.Success != nil:
-					fmt.Fprintf(write, "%s\t%t\t%d\t%s\t%s\t%t\t%s\t%s\n", p.Name, p.Enabled, p.LastRun.ID, p.LastRun.TriggerKind, p.LastRun.Status, *p.LastRun.Success, p.LastRun.StartedAt.Format("2006-01-02 15:04"), p.LastRun.FinishedAt.Format("2006-01-02 15:04"))
+					fmt.Fprintf(write, "%s\t%t\t%d\t%s\t%s\t%t\t%s\t%s\n", p.Name, p.Enabled, p.LastRun.ID, p.LastRun.TriggerKind, p.LastRun.Status, *p.LastRun.Success, p.LastRun.StartedAt.Format("02-Jan-2006 15:04"), p.LastRun.FinishedAt.Format("02-Jan-2006 15:04"))
 				case p.LastRun != nil && p.LastRun.Success == nil:
-					fmt.Fprintf(write, "%s\t%t\t%d\t%s\t%s\t-\t%s\t-\n", p.Name, p.Enabled, p.LastRun.ID, p.LastRun.TriggerKind, p.LastRun.Status, p.LastRun.StartedAt.Format("2006-01-02 15:04"))
+					fmt.Fprintf(write, "%s\t%t\t%d\t%s\t%s\t-\t%s\t-\n", p.Name, p.Enabled, p.LastRun.ID, p.LastRun.TriggerKind, p.LastRun.Status, p.LastRun.StartedAt.Format("02-Jan-2006 15:04"))
 				default:
 					fmt.Fprintf(write, "%s\t%t\t-\t-\t-\t-\t-\t-\n", p.Name, p.Enabled)
 				}
@@ -128,11 +128,11 @@ func newPipelineRunListCommand(f *Factory) *cobra.Command {
 					}
 					finished := "-"
 					if run.FinishedAt != nil {
-						finished = run.FinishedAt.Format("2006-01-02 15:04")
+						finished = run.FinishedAt.Format("02-Jan-2006 15:04")
 					}
 					write := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
 					fmt.Fprintf(write, "ID\tTrigger Kind\tStatus\tSuccess\tStarted At\tFinished At\n")
-					fmt.Fprintf(write, "%d\t%s\t%s\t%s\t%s\t%s\n", run.ID, run.TriggerKind, run.Status, success, run.StartedAt.Format("2006-01-02 15:04"), finished)
+					fmt.Fprintf(write, "%d\t%s\t%s\t%s\t%s\t%s\n", run.ID, run.TriggerKind, run.Status, success, run.StartedAt.Format("02-Jan-2006 15:04"), finished)
 					write.Flush()
 					fmt.Println()
 
@@ -141,11 +141,11 @@ func newPipelineRunListCommand(f *Factory) *cobra.Command {
 					for _, s := range run.Steps {
 						started := "-"
 						if !s.StartedAt.IsZero() {
-							started = s.StartedAt.Format("2006-01-02 15:04")
+							started = s.StartedAt.Format("02-Jan-2006 15:04")
 						}
 						stepFinished := "-"
 						if s.FinishedAt != nil {
-							stepFinished = s.FinishedAt.Format("2006-01-02 15:04")
+							stepFinished = s.FinishedAt.Format("02-Jan-2006 15:04")
 						}
 						fmt.Fprintf(stepWrite, "%d\t%s\t%s\t%s\t%s\n", s.StepIndex, s.StepType, s.Status, started, stepFinished)
 					}
@@ -172,9 +172,9 @@ func newPipelineRunListCommand(f *Factory) *cobra.Command {
 				}
 				finished := "-"
 				if p.FinishedAt != nil {
-					finished = p.FinishedAt.Format("2006-01-02 15:04")
+					finished = p.FinishedAt.Format("02-Jan-2006 15:04")
 				}
-				fmt.Fprintf(write, "%d\t%s\t%s\t%s\t%s\t%s\t%d\n", p.ID, p.TriggerKind, p.Status, success, p.StartedAt.Format("2006-01-02 15:04"), finished, len(p.Steps))
+				fmt.Fprintf(write, "%d\t%s\t%s\t%s\t%s\t%s\t%d\n", p.ID, p.TriggerKind, p.Status, success, p.StartedAt.Format("02-Jan-2006 15:04"), finished, len(p.Steps))
 			}
 			return nil
 		},
