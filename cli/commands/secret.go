@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
@@ -18,7 +17,7 @@ func newSecretCommand(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "secret",
 		Short: "Shogun Secret Commands",
-		Long:  "List, Set, Delete and Find Shogun Secrets",
+		Long:  "List, Set, Delete Shogun Secrets",
 	}
 	cmd.AddCommand(newListSecretCommand(f))
 	cmd.AddCommand(newSetSecretCommand(f))
@@ -33,7 +32,10 @@ func newListSecretCommand(f *Factory) *cobra.Command {
 		Long:  "List all secrets",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			c, err := f.newClient()
+			if err != nil {
+				return err
+			}
 			secrets, err := c.ListSecret()
 			if err != nil {
 				return err
@@ -55,7 +57,10 @@ func newSetSecretCommand(f *Factory) *cobra.Command {
 		Long:  "Shogun Secret, set secret using flag, env var or through interactive prompt",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			c, err := f.newClient()
+			if err != nil {
+				return err
+			}
 			secret, err := s.getSecret()
 			if err != nil {
 				return err
@@ -81,7 +86,10 @@ func newDeleteSecretCommand(f *Factory) *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			c, err := f.newClient()
+			if err != nil {
+				return err
+			}
 			if err := c.DeleteSecret(name); err != nil {
 				return err
 			}

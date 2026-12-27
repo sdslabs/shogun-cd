@@ -5,7 +5,6 @@ import (
 	"os"
 	"text/tabwriter"
 
-	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/spf13/cobra"
 )
 
@@ -49,7 +48,10 @@ func newCreateAPIKeyCommand(f *Factory) *cobra.Command {
 			if owner == "" {
 				return fmt.Errorf("no owner: log in with --email first, or pass --owner")
 			}
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			c, err := f.newClient()
+			if err != nil {
+				return err
+			}
 			key, err := c.CreateAPIKey(alias, owner)
 			if err != nil {
 				return err
@@ -80,7 +82,10 @@ func newDeleteAPIKey(f *Factory) *cobra.Command {
 			if owner == "" {
 				return fmt.Errorf("no owner: log in with --email first, or pass --owner")
 			}
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			c, err := f.newClient()
+			if err != nil {
+				return err
+			}
 			if err := c.DeleteAPIKey(alias, owner); err != nil {
 				return err
 			}
@@ -106,7 +111,10 @@ func newAPIKeyListCommand(f *Factory) *cobra.Command {
 					return fmt.Errorf("no owner: log in with --email first, or pass --owner")
 				}
 			}
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			c, err := f.newClient()
+			if err != nil {
+				return err
+			}
 			keys, err := c.ListAPIKey(l.owner)
 			if err != nil {
 				return err

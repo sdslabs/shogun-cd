@@ -6,6 +6,7 @@ import (
 	"os"
 	"regexp"
 
+	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/kunalvirwal/shogun-cd/cli/config"
 	"github.com/spf13/cobra"
 )
@@ -38,6 +39,7 @@ func NewRootCommand(f *Factory) *cobra.Command {
 	cmd.AddCommand(newSecretCommand(f))
 	cmd.AddCommand(newTargetCommand(f))
 	cmd.AddCommand(newConfigCommand())
+	cmd.AddCommand(newDisconnectCommand())
 	return cmd
 }
 
@@ -54,7 +56,7 @@ func (f *Factory) getServer() string {
 		return cfg.Server
 	}
 
-	return "http://localhost:7007"
+	return ""
 }
 
 func (f *Factory) getCredentials() string {
@@ -84,4 +86,12 @@ func (f *Factory) getEmail() string {
 		return cfg.Email
 	}
 	return ""
+}
+
+func (f *Factory) newClient() (*client.Client, error) {
+	server := f.getServer()
+	if server == "" {
+		return nil, fmt.Errorf("no server set: use --server or SHOGUN_SERVER")
+	}
+	return client.NewClient(server, f.getCredentials(), f.http), nil
 }

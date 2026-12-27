@@ -6,7 +6,6 @@ import (
 	"os"
 	"text/tabwriter"
 
-	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/spf13/cobra"
 )
 
@@ -38,7 +37,10 @@ func newPipelineListCommand(f *Factory) *cobra.Command {
 		Short: "List all pipelines",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			c, err := f.newClient()
+			if err != nil {
+				return err
+			}
 			pipelines, err := c.ListAllPipelines()
 			if err != nil {
 				return err
@@ -70,7 +72,10 @@ func newPipelineRunCommand(f *Factory) *cobra.Command {
 		Long:  "Send pipeline name and values using --pipeline and --values flag respectively",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			c, err := f.newClient()
+			if err != nil {
+				return err
+			}
 			if err := validateName(r.pipeline); err != nil {
 				return err
 			}
@@ -109,7 +114,10 @@ func newPipelineRunListCommand(f *Factory) *cobra.Command {
 		Long:  "List all runs of a pipeline, or show the details of one run using --id",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			c, err := f.newClient()
+			if err != nil {
+				return err
+			}
 			if err := validateName(r.pipeline); err != nil {
 				return err
 			}

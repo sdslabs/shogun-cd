@@ -29,7 +29,10 @@ func newLoginCommand(f *Factory) *cobra.Command {
 					return fmt.Errorf("failure to read password: %w", err)
 				}
 				fmt.Println()
-				c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+				c, err := f.newClient()
+				if err != nil {
+					return err
+				}
 				token, err := c.Login(l.loginEmail, string(pass))
 				if err != nil {
 					return fmt.Errorf("failed to login: %w", err)
@@ -58,7 +61,10 @@ func newLoginCommand(f *Factory) *cobra.Command {
 				return fmt.Errorf("failure to read API key: %w", err)
 			}
 			fmt.Println()
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			c, err := f.newClient()
+			if err != nil {
+				return err
+			}
 			email, err := c.APIKeyLogin(string(key))
 			if err != nil {
 				return fmt.Errorf("failed to login: %w", err)

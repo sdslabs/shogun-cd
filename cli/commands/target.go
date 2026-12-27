@@ -5,7 +5,6 @@ import (
 	"os"
 	"text/tabwriter"
 
-	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/spf13/cobra"
 )
 
@@ -23,7 +22,10 @@ func newTargetListCommand(f *Factory) *cobra.Command {
 		Short: "List all targets",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c := client.NewClient(f.getServer(), f.getCredentials(), f.http)
+			c, err := f.newClient()
+			if err != nil {
+				return err
+			}
 			data, err := c.ListTarget()
 			if err != nil {
 				return err
