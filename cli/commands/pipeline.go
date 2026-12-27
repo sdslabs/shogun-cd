@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"text/tabwriter"
@@ -11,7 +10,7 @@ import (
 
 type run struct {
 	pipeline string
-	values   string
+	values   []string
 }
 
 type runList struct {
@@ -69,7 +68,7 @@ func newPipelineRunCommand(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "run",
 		Short: "Run a pipeline using flag",
-		Long:  "Send pipeline name and values using --pipeline and --values flag respectively",
+		Long:  "Send pipeline name and values using --pipeline and -e flag respectively",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c, err := f.newClient()
@@ -79,7 +78,7 @@ func newPipelineRunCommand(f *Factory) *cobra.Command {
 			if err := validateName(r.pipeline); err != nil {
 				return err
 			}
-			values, err := r.checkValues(r.values)
+			values, err := parseKeyValues(r.values)
 			if err != nil {
 				return err
 			}
@@ -92,18 +91,9 @@ func newPipelineRunCommand(f *Factory) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&r.pipeline, "pipeline", "", "Name of pipeline to run")
-	cmd.Flags().StringVar(&r.values, "values", "{}", "Pipeline Values, JSON object of string values for the pipeline")
+	cmd.Flags().StringArrayVarP(&r.values, "env", "e", nil, "Pipeline value in KEY=VALUE format (can repeat)")
 	cmd.MarkFlagRequired("pipeline")
 	return cmd
-}
-
-func (r *run) checkValues(v string) (map[string]string, error) {
-	body := []byte(v)
-	var values map[string]string
-	if err := json.Unmarshal(body, &values); err != nil {
-		return nil, fmt.Errorf("invalid values, must be a JSON object with string values only: %v", err)
-	}
-	return values, nil
 }
 
 func newPipelineRunListCommand(f *Factory) *cobra.Command {

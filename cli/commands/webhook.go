@@ -11,7 +11,7 @@ import (
 )
 
 type trigger struct {
-	triggerPayload string
+	triggerPayload []string
 }
 type create struct {
 	pipeline string
@@ -45,9 +45,13 @@ func newWebhookTriggerCommand(f *Factory) *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			slug := args[0]
-			body, err := t.checkPayload(t.triggerPayload)
+			values, err := parseKeyValues(t.triggerPayload)
 			if err != nil {
 				return err
+			}
+			body, err := json.Marshal(values)
+			if err != nil {
+				return fmt.Errorf("failed to encode payload: %w", err)
 			}
 			secret, err := t.getSecret()
 			if err != nil {
@@ -64,7 +68,7 @@ func newWebhookTriggerCommand(f *Factory) *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&t.triggerPayload, "payload", "{}", "Webhook payload, JSON object of string values for the pipeline")
+	cmd.Flags().StringArrayVarP(&t.triggerPayload, "env", "e", nil, "Payload value in KEY=VALUE format (can repeat)")
 
 	return cmd
 }
@@ -83,15 +87,6 @@ func (t *trigger) getSecret() (string, error) {
 		return "", fmt.Errorf("webhook secret required: type it at the prompt or set SHOGUN_WEBHOOK_SECRET")
 	}
 	return string(secret), nil
-}
-
-func (t *trigger) checkPayload(payload string) ([]byte, error) {
-	body := []byte(payload)
-	var values map[string]string
-	if err := json.Unmarshal(body, &values); err != nil {
-		return nil, fmt.Errorf("invalid payload, must be a JSON object with string values only: %v", err)
-	}
-	return body, nil
 }
 
 func newWebhookCreateCommand(f *Factory) *cobra.Command {
