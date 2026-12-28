@@ -9,7 +9,6 @@ import (
 	"github.com/kunalvirwal/shogun-cd/cli/config"
 	"github.com/kunalvirwal/shogun-cd/internal/utils"
 	"github.com/spf13/cobra"
-	"golang.org/x/term"
 )
 
 type trigger struct {
@@ -88,16 +87,7 @@ func (t *trigger) getSecret(slug string) (string, error) {
 			return w.Secret, nil
 		}
 	}
-	fmt.Print("Secret: ")
-	secret, err := term.ReadPassword(int(os.Stdin.Fd()))
-	if err != nil {
-		return "", fmt.Errorf("failure to read webhook secret: %w", err)
-	}
-	fmt.Println()
-	if len(secret) == 0 {
-		return "", fmt.Errorf("webhook secret required: type it at the prompt or set SHOGUN_WEBHOOK_SECRET")
-	}
-	return string(secret), nil
+	return "", nil
 }
 
 func newWebhookCreateCommand(f *Factory) *cobra.Command {
