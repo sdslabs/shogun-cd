@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/kunalvirwal/shogun-cd/cli/config"
@@ -28,7 +29,7 @@ func NewRootCommand(f *Factory) *cobra.Command {
 		SilenceUsage: true,
 	}
 
-	cmd.PersistentFlags().StringVarP(&f.server, "server", "s", "", "Shogun server URL (flag>env=SHOGUN_SERVER>config file>localhost)")
+	cmd.PersistentFlags().StringVarP(&f.server, "server", "s", "", "Shogun server URL (flag>env=SHOGUN_SERVER>config file)")
 	cmd.AddCommand(newVersionCommand())
 	cmd.AddCommand(newWebhookCommand(f))
 	cmd.AddCommand(newLoginCommand(f))
@@ -83,6 +84,10 @@ func (f *Factory) newClient() (*client.Client, error) {
 	server := f.getServer()
 	if server == "" {
 		return nil, fmt.Errorf("no server set: use --server or SHOGUN_SERVER")
+	}
+	if strings.HasPrefix(server, "http://") {
+		fmt.Fprintln(os.Stderr, "Warning! Connecting over http, your API key is sent unencrypted. Using https:// is advised")
+		fmt.Println()
 	}
 	return client.NewClient(server, f.getCredentials(), f.http), nil
 }
