@@ -87,7 +87,7 @@ func (t *trigger) getSecret(slug string) (string, error) {
 			return w.Secret, nil
 		}
 	}
-	return "", nil
+	return "", fmt.Errorf("no secret set for %s. Give secret using SHOGUN_WEBHOOK_SECRET env var. No secret in config as well", slug)
 }
 
 func newWebhookCreateCommand(f *Factory) *cobra.Command {
@@ -112,19 +112,22 @@ func newWebhookCreateCommand(f *Factory) *cobra.Command {
 			fmt.Println("Webhook created with pipeline name:", create.pipeline, "and alias:", create.alias)
 			fmt.Println("Slug:", slug)
 			fmt.Println("Secret:", secret)
-			fmt.Fprintln(os.Stderr, "Copy this key now. It will not be shown again.")
+			fmt.Fprintln(os.Stderr, "Copy this secret now. It will not be shown again.")
 			data, err := config.Load()
 			if err != nil {
 				return fmt.Errorf("failed to load config: %w", err)
 			}
 			cfg := &config.Config{
-				APIKey:   data.APIKey,
-				Email:    data.Email,
-				Server:   data.Server,
-				Webhooks: append(data.Webhooks, config.HookInfo{Slug: slug, Secret: secret}),
+				APIKey: data.APIKey,
+				Email:  data.Email,
+				Server: data.Server,
+				Webhooks: append(data.Webhooks, config.HookInfo{
+					Slug:   slug,
+					Secret: secret,
+				}),
 			}
 			if err := config.Save(cfg); err != nil {
-				return fmt.Errorf("webhook created but not saved to config: %w", err)
+				return fmt.Errorf("webhook created but not saved to config file: %w", err)
 			}
 
 			return nil
@@ -151,6 +154,25 @@ func newWebhookDeleteCommand(f *Factory) *cobra.Command {
 			if err := c.DeleteWebhook(slug); err != nil {
 				return err
 			}
+			data, err := config.Load()
+			if err != nil {
+				return fmt.Errorf("failed to load config: %w", err)
+			}
+			hooks := make([]config.HookInfo, 0, len(data.Webhooks))
+			for _, w := range data.Webhooks {
+				if w.Slug != slug {
+					hooks = append(hooks, w)
+				}
+			}
+			cfg := &config.Config{
+				APIKey:   data.APIKey,
+				Email:    data.Email,
+				Server:   data.Server,
+				Webhooks: hooks,
+			}
+			if err := config.Save(cfg); err != nil {
+				return fmt.Errorf("webhook deleted but not removed from config file: %w", err)
+			}
 			fmt.Println("Webhook deleted:", slug)
 			return nil
 		},
@@ -171,25 +193,6 @@ func newWebhookDeactivateCommand(f *Factory) *cobra.Command {
 			}
 			if err := c.DeactivateWebhook(slug); err != nil {
 				return err
-			}
-			data, err := config.Load()
-			if err != nil {
-				return fmt.Errorf("failed to load config: %w", err)
-			}
-			hooks := make([]config.HookInfo, 0, len(data.Webhooks))
-			for _, w := range data.Webhooks {
-				if w.Slug != slug {
-					hooks = append(hooks, w)
-				}
-			}
-			cfg := &config.Config{
-				APIKey:   data.APIKey,
-				Email:    data.Email,
-				Server:   data.Server,
-				Webhooks: hooks,
-			}
-			if err := config.Save(cfg); err != nil {
-				return fmt.Errorf("webhook created but not saved to config: %w", err)
 			}
 
 			fmt.Println("Webhook deactivated:", slug)
