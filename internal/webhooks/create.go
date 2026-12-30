@@ -11,8 +11,8 @@ import (
 
 const (
 	prefix        = "shogun_"
-	SlugEntropy   = 8
-	SecretEntropy = 32
+	slugEntropy   = 8
+	secretEntropy = 32
 )
 
 func (s *service) Create(ctx context.Context, input *CreateParams) (*Webhook, error) {
@@ -23,7 +23,7 @@ func (s *service) Create(ctx context.Context, input *CreateParams) (*Webhook, er
 		return nil, ErrInvalidPipeline
 	}
 
-	secret, err = utils.GenerateSecretHex(SecretEntropy) // hex: composed of 0-9 and a-f
+	secret, err = utils.GenerateSecretHex(secretEntropy) // hex: composed of 0-9 and a-f
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +49,7 @@ func (s *service) Create(ctx context.Context, input *CreateParams) (*Webhook, er
 	}
 
 	for {
-		temp, _ := utils.GenerateSecretHex(SlugEntropy)
+		temp, _ := utils.GenerateSecretHex(slugEntropy)
 		newSlug := prefix + temp
 
 		dbHook.Slug = newSlug

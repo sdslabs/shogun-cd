@@ -36,7 +36,7 @@ type APIKey struct {
 
 const (
 	prefix     = "shogun_"
-	KeyEntropy = 32 //32 bytes, 256 bits
+	keyEntropy = 32 //32 bytes, 256 bits
 )
 
 type service struct {
@@ -79,7 +79,7 @@ func (s *service) Authenticate(ctx context.Context, rawKey string) (*APIKey, err
 }
 
 func (s *service) Create(ctx context.Context, input *CreateParams) (string, error) {
-	temp, err := utils.GenerateSecretHex(KeyEntropy)
+	temp, err := utils.GenerateSecretHex(keyEntropy)
 	if err != nil {
 		return "", err
 	}
@@ -111,11 +111,6 @@ func (s *service) Delete(ctx context.Context, owner string, alias string) error 
 	return nil
 }
 
-func keyHash(s string) string {
-	sum := sha256.Sum256([]byte(s))
-	return hex.EncodeToString(sum[:])
-}
-
 func (s *service) List(ctx context.Context, owner string) ([]*APIKey, error) {
 	dbKeys, err := s.store.List(ctx, owner)
 	if err != nil {
@@ -135,4 +130,9 @@ func (s *service) List(ctx context.Context, owner string) ([]*APIKey, error) {
 
 	}
 	return results, nil
+}
+
+func keyHash(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:])
 }
