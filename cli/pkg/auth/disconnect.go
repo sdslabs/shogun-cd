@@ -1,4 +1,4 @@
-package commands
+package auth
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func newDisconnectCommand() *cobra.Command {
+func NewDisconnectCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "disconnect",
 		Short: "Disconnect from shogun server",

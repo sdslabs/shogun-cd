@@ -1,4 +1,4 @@
-package commands
+package auth
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func newLogoutCommand() *cobra.Command {
+func NewLogoutCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "logout",
 		Short: "Logout of shogun server",

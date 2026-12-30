@@ -1,4 +1,4 @@
-package commands
+package webhooks
 
 import (
 	"encoding/json"
@@ -7,6 +7,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/kunalvirwal/shogun-cd/cli/config"
+	"github.com/kunalvirwal/shogun-cd/cli/pkg/cliutils"
 	"github.com/kunalvirwal/shogun-cd/internal/utils"
 	"github.com/spf13/cobra"
 )
@@ -22,7 +23,7 @@ type list struct {
 	pipeline string
 }
 
-func newWebhookCommand(f *Factory) *cobra.Command {
+func NewWebhookCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "hook",
 		Short: "Webhook Commands",
@@ -38,7 +39,7 @@ func newWebhookCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newWebhookTriggerCommand(f *Factory) *cobra.Command {
+func newWebhookTriggerCommand(f *cliutils.Factory) *cobra.Command {
 	t := &trigger{}
 	cmd := &cobra.Command{
 		Use:   "trigger <slug>",
@@ -46,7 +47,7 @@ func newWebhookTriggerCommand(f *Factory) *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			slug := args[0]
-			values, err := parseKeyValues(t.triggerPayload)
+			values, err := cliutils.ParseKeyValues(t.triggerPayload)
 			if err != nil {
 				return err
 			}
@@ -58,7 +59,7 @@ func newWebhookTriggerCommand(f *Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -90,7 +91,7 @@ func (t *trigger) getSecret(slug string) (string, error) {
 	return "", fmt.Errorf("no secret set for %s. Give secret using SHOGUN_WEBHOOK_SECRET env var. No secret in config as well", slug)
 }
 
-func newWebhookCreateCommand(f *Factory) *cobra.Command {
+func newWebhookCreateCommand(f *cliutils.Factory) *cobra.Command {
 	create := &create{}
 	cmd := &cobra.Command{
 		Use:   "create",
@@ -98,7 +99,7 @@ func newWebhookCreateCommand(f *Factory) *cobra.Command {
 		Long:  "Create a webhook by sending in pipeline and alias using flags",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -140,14 +141,14 @@ func newWebhookCreateCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newWebhookDeleteCommand(f *Factory) *cobra.Command {
+func newWebhookDeleteCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "delete <slug>",
 		Short: "Delete webhook using slug",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			slug := args[0]
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -180,14 +181,14 @@ func newWebhookDeleteCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newWebhookDeactivateCommand(f *Factory) *cobra.Command {
+func newWebhookDeactivateCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "deactivate <slug>",
 		Short: "Deactivate a webhook using slug",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			slug := args[0]
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -202,14 +203,14 @@ func newWebhookDeactivateCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newWebhookActivateCommand(f *Factory) *cobra.Command {
+func newWebhookActivateCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "activate <slug>",
 		Short: "Activate a webhook using slug as an argument",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			slug := args[0]
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -223,7 +224,7 @@ func newWebhookActivateCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newWebhookListCommand(f *Factory) *cobra.Command {
+func newWebhookListCommand(f *cliutils.Factory) *cobra.Command {
 	l := &list{}
 	cmd := &cobra.Command{
 		Use:   "list",
@@ -231,7 +232,7 @@ func newWebhookListCommand(f *Factory) *cobra.Command {
 		Long:  "List all webhooks or webhooks per pipeline using --pipeline flag",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}

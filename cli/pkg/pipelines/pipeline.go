@@ -1,10 +1,11 @@
-package commands
+package pipelines
 
 import (
 	"fmt"
 	"os"
 	"text/tabwriter"
 
+	"github.com/kunalvirwal/shogun-cd/cli/pkg/cliutils"
 	"github.com/kunalvirwal/shogun-cd/internal/utils"
 	"github.com/spf13/cobra"
 )
@@ -19,7 +20,7 @@ type runList struct {
 	runID    uint
 }
 
-func newPipelineCommand(f *Factory) *cobra.Command {
+func NewPipelineCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "pipeline",
 		Short: "Pipeline commands",
@@ -31,13 +32,13 @@ func newPipelineCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newPipelineListCommand(f *Factory) *cobra.Command {
+func newPipelineListCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List all pipelines",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -64,7 +65,7 @@ func newPipelineListCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newPipelineRunCommand(f *Factory) *cobra.Command {
+func newPipelineRunCommand(f *cliutils.Factory) *cobra.Command {
 	r := &run{}
 	cmd := &cobra.Command{
 		Use:   "run",
@@ -72,14 +73,14 @@ func newPipelineRunCommand(f *Factory) *cobra.Command {
 		Long:  "Send pipeline name and values using --pipeline and -e flag respectively",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
 			if err := utils.ValidateName(r.pipeline); err != nil {
 				return err
 			}
-			values, err := parseKeyValues(r.values)
+			values, err := cliutils.ParseKeyValues(r.values)
 			if err != nil {
 				return err
 			}
@@ -97,7 +98,7 @@ func newPipelineRunCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newPipelineRunListCommand(f *Factory) *cobra.Command {
+func newPipelineRunListCommand(f *cliutils.Factory) *cobra.Command {
 	r := &runList{}
 	cmd := &cobra.Command{
 		Use:   "runs",
@@ -105,7 +106,7 @@ func newPipelineRunListCommand(f *Factory) *cobra.Command {
 		Long:  "List all runs of a pipeline, or show the details of one run using --id",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}

@@ -1,10 +1,11 @@
-package commands
+package apikeys
 
 import (
 	"fmt"
 	"os"
 	"text/tabwriter"
 
+	"github.com/kunalvirwal/shogun-cd/cli/pkg/cliutils"
 	"github.com/spf13/cobra"
 )
 
@@ -17,7 +18,7 @@ type listKeys struct {
 	all   bool
 }
 
-func newAPIKeyCommand(f *Factory) *cobra.Command {
+func NewAPIKeyCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "key",
 		Short: "API Key command",
@@ -29,7 +30,7 @@ func newAPIKeyCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newCreateAPIKeyCommand(f *Factory) *cobra.Command {
+func newCreateAPIKeyCommand(f *cliutils.Factory) *cobra.Command {
 	k := &apiKey{}
 	cmd := &cobra.Command{
 		Use:   "create [alias]",
@@ -37,18 +38,18 @@ func newCreateAPIKeyCommand(f *Factory) *cobra.Command {
 		Long:  "Create an API key. Random alias is given if not provided as an argument. Only admins can create keys for others.",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			alias := randomAlias()
+			alias := cliutils.RandomAlias()
 			if len(args) == 1 {
 				alias = args[0]
 			}
 			owner := k.owner
 			if owner == "" {
-				owner = f.getEmail()
+				owner = f.GetEmail()
 			}
 			if owner == "" {
 				return fmt.Errorf("no owner: log in with --email first, or pass --owner")
 			}
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -66,7 +67,7 @@ func newCreateAPIKeyCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newDeleteAPIKey(f *Factory) *cobra.Command {
+func newDeleteAPIKey(f *cliutils.Factory) *cobra.Command {
 	k := &apiKey{}
 	cmd := &cobra.Command{
 		Use:   "delete <alias>",
@@ -77,12 +78,12 @@ func newDeleteAPIKey(f *Factory) *cobra.Command {
 			alias := args[0]
 			owner := k.owner
 			if owner == "" {
-				owner = f.getEmail()
+				owner = f.GetEmail()
 			}
 			if owner == "" {
 				return fmt.Errorf("no owner: log in with --email first, or pass --owner")
 			}
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -97,7 +98,7 @@ func newDeleteAPIKey(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newAPIKeyListCommand(f *Factory) *cobra.Command {
+func newAPIKeyListCommand(f *cliutils.Factory) *cobra.Command {
 	l := &listKeys{}
 	cmd := &cobra.Command{
 		Use:   "list",
@@ -106,12 +107,12 @@ func newAPIKeyListCommand(f *Factory) *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !l.all && l.owner == "" {
-				l.owner = f.getEmail()
+				l.owner = f.GetEmail()
 				if l.owner == "" {
 					return fmt.Errorf("no owner: log in with --email first, or pass --owner")
 				}
 			}
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}

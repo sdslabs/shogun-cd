@@ -1,14 +1,15 @@
-package commands
+package targets
 
 import (
 	"fmt"
 	"os"
 	"text/tabwriter"
 
+	"github.com/kunalvirwal/shogun-cd/cli/pkg/cliutils"
 	"github.com/spf13/cobra"
 )
 
-func newTargetCommand(f *Factory) *cobra.Command {
+func NewTargetCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "target",
 		Short: "Target Commands",
@@ -16,13 +17,13 @@ func newTargetCommand(f *Factory) *cobra.Command {
 	cmd.AddCommand(newTargetListCommand(f))
 	return cmd
 }
-func newTargetListCommand(f *Factory) *cobra.Command {
+func newTargetListCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List all targets",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}

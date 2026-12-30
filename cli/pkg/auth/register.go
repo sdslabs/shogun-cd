@@ -1,9 +1,10 @@
-package commands
+package auth
 
 import (
 	"fmt"
 	"os"
 
+	"github.com/kunalvirwal/shogun-cd/cli/pkg/cliutils"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
@@ -12,7 +13,7 @@ type register struct {
 	email string
 }
 
-func newRegisterCommand(f *Factory) *cobra.Command {
+func NewRegisterCommand(f *cliutils.Factory) *cobra.Command {
 	r := &register{}
 	cmd := &cobra.Command{
 		Use:   "register",
@@ -29,7 +30,7 @@ func newRegisterCommand(f *Factory) *cobra.Command {
 			if len(pass) == 0 {
 				return fmt.Errorf("password required")
 			}
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}

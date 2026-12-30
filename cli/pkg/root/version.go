@@ -1,4 +1,4 @@
-package commands
+package root
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 
 var version = "dev"
 
-func newVersionCommand() *cobra.Command {
+func NewVersionCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "version",
 		Short: "Print the Shogun CLI version",

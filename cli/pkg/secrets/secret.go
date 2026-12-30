@@ -1,10 +1,11 @@
-package commands
+package secrets
 
 import (
 	"fmt"
 	"os"
 	"strings"
 
+	"github.com/kunalvirwal/shogun-cd/cli/pkg/cliutils"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
@@ -13,7 +14,7 @@ type secret struct {
 	file string
 }
 
-func newSecretCommand(f *Factory) *cobra.Command {
+func NewSecretCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "secret",
 		Short: "Shogun Secret Commands",
@@ -25,14 +26,14 @@ func newSecretCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newListSecretCommand(f *Factory) *cobra.Command {
+func newListSecretCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List secrets",
 		Long:  "List all secrets",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -49,7 +50,7 @@ func newListSecretCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newSetSecretCommand(f *Factory) *cobra.Command {
+func newSetSecretCommand(f *cliutils.Factory) *cobra.Command {
 	s := &secret{}
 	cmd := &cobra.Command{
 		Use:   "set [name]",
@@ -57,7 +58,7 @@ func newSetSecretCommand(f *Factory) *cobra.Command {
 		Long:  "Shogun Secret, set secret through interactive prompt or multiple through file using --file flag",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -76,7 +77,7 @@ func newSetSecretCommand(f *Factory) *cobra.Command {
 	return cmd
 }
 
-func newDeleteSecretCommand(f *Factory) *cobra.Command {
+func newDeleteSecretCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "delete",
 		Short: "Delete shogun secret",
@@ -84,7 +85,7 @@ func newDeleteSecretCommand(f *Factory) *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -117,7 +118,7 @@ func (s *secret) getSecrets(args []string) (map[string]string, error) {
 			}
 			lines = append(lines, line)
 		}
-		secrets, err := parseKeyValues(lines)
+		secrets, err := cliutils.ParseKeyValues(lines)
 		if err != nil {
 			return nil, err
 		}

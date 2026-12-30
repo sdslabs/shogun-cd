@@ -1,4 +1,4 @@
-package commands
+package auth
 
 import (
 	"fmt"
@@ -6,6 +6,7 @@ import (
 
 	"github.com/kunalvirwal/shogun-cd/cli/client"
 	"github.com/kunalvirwal/shogun-cd/cli/config"
+	"github.com/kunalvirwal/shogun-cd/cli/pkg/cliutils"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
@@ -14,7 +15,7 @@ type login struct {
 	loginEmail string
 }
 
-func newLoginCommand(f *Factory) *cobra.Command {
+func NewLoginCommand(f *cliutils.Factory) *cobra.Command {
 	l := &login{}
 	cmd := &cobra.Command{
 		Use:   "login",
@@ -32,7 +33,7 @@ func newLoginCommand(f *Factory) *cobra.Command {
 				if len(key) == 0 {
 					return fmt.Errorf("api key required")
 				}
-				c, err := f.newClient()
+				c, err := f.NewClient()
 				if err != nil {
 					return err
 				}
@@ -48,7 +49,7 @@ func newLoginCommand(f *Factory) *cobra.Command {
 					Email:    owner,
 					APIKey:   string(key),
 					Webhooks: data.Webhooks,
-					Server:   f.getServer(),
+					Server:   f.GetServer(),
 				}
 				if err := config.Save(cfg); err != nil {
 					return fmt.Errorf("failed to save key: %w", err)
@@ -62,7 +63,7 @@ func newLoginCommand(f *Factory) *cobra.Command {
 				return fmt.Errorf("failure to read password: %w", err)
 			}
 			fmt.Println()
-			c, err := f.newClient()
+			c, err := f.NewClient()
 			if err != nil {
 				return err
 			}
@@ -70,8 +71,8 @@ func newLoginCommand(f *Factory) *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("failed to login: %w", err)
 			}
-			c = client.NewClient(f.getServer(), token, f.http)
-			alias := randomAlias()
+			c = client.NewClient(f.GetServer(), token, f.Http)
+			alias := cliutils.RandomAlias()
 			data, err := config.Load()
 			if err != nil {
 				return fmt.Errorf("failed to load config data: %w", err)
@@ -84,7 +85,7 @@ func newLoginCommand(f *Factory) *cobra.Command {
 				Email:    l.loginEmail,
 				APIKey:   key,
 				Webhooks: data.Webhooks,
-				Server:   f.getServer(),
+				Server:   f.GetServer(),
 			}
 			if err := config.Save(cfg); err != nil {
 				return fmt.Errorf("failed to save key: %w", err)

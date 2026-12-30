@@ -5,13 +5,14 @@ import (
 	"os"
 	"time"
 
-	"github.com/kunalvirwal/shogun-cd/cli/commands"
+	"github.com/kunalvirwal/shogun-cd/cli/pkg/cliutils"
+	"github.com/kunalvirwal/shogun-cd/cli/pkg/root"
 )
 
 func main() {
 	httpClient := &http.Client{Timeout: 10 * time.Second}
-	f := commands.NewFactory(httpClient)
-	cmd := commands.NewRootCommand(f)
+	f := cliutils.NewFactory(httpClient)
+	cmd := root.NewRootCommand(f)
 	if err := cmd.Execute(); err != nil {
 		os.Exit(1)
 	}

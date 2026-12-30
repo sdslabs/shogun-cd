@@ -1,11 +1,11 @@
-package commands
+package cliutils
 
 import (
 	"fmt"
 	"strings"
 )
 
-func parseKeyValues(lines []string) (map[string]string, error) {
+func ParseKeyValues(lines []string) (map[string]string, error) {
 	values := make(map[string]string)
 	for i, l := range lines {
 		key, value, found := strings.Cut(l, "=")

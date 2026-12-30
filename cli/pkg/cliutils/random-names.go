@@ -1,4 +1,4 @@
-package commands
+package cliutils
 
 import (
 	"fmt"
@@ -17,7 +17,7 @@ var animals = []string{
 	"owl", "raven", "wolf", "yak",
 }
 
-func randomAlias() string {
+func RandomAlias() string {
 	adj := adjectives[rand.IntN(len(adjectives))]
 	animal := animals[rand.IntN(len(animals))]
 	num := 1000 + rand.IntN(9000)
