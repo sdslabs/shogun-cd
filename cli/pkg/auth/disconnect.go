@@ -4,19 +4,20 @@ import (
 	"fmt"
 
 	"github.com/kunalvirwal/shogun-cd/cli/config"
+	"github.com/kunalvirwal/shogun-cd/cli/pkg/cliutils"
 	"github.com/spf13/cobra"
 )
 
-func NewDisconnectCommand() *cobra.Command {
+func NewDisconnectCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "disconnect",
 		Short: "Disconnect from shogun server",
 		Long:  "Removes saved server from the current device",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			data, err := config.Load()
+			data, err := f.LoadConfig()
 			if err != nil {
-				return fmt.Errorf("failed to load config data: %w", err)
+				return fmt.Errorf("failed to load config file: %w", err)
 			}
 			cfg := &config.Config{
 				APIKey:   data.APIKey,
@@ -24,8 +25,8 @@ func NewDisconnectCommand() *cobra.Command {
 				Webhooks: data.Webhooks,
 				Server:   "",
 			}
-			if err := config.Save(cfg); err != nil {
-				return fmt.Errorf("failed to disconnect: %w", err)
+			if err := f.SaveConfig(cfg); err != nil {
+				return fmt.Errorf("failed to save information in config file: %w", err)
 			}
 			fmt.Println("disconnected from shogun server")
 			return nil

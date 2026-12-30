@@ -5,17 +5,17 @@ import (
 	"os"
 	"text/tabwriter"
 
-	"github.com/kunalvirwal/shogun-cd/cli/config"
+	"github.com/kunalvirwal/shogun-cd/cli/pkg/cliutils"
 	"github.com/spf13/cobra"
 )
 
-func NewConfigCommand() *cobra.Command {
+func NewConfigCommand(f *cliutils.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "config",
 		Short: "See config file content",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load()
+			cfg, err := f.LoadConfig()
 			if err != nil {
 				return fmt.Errorf("failed to load config file: %w", err)
 			}

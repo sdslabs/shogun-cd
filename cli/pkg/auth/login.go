@@ -41,9 +41,9 @@ func NewLoginCommand(f *cliutils.Factory) *cobra.Command {
 				if err != nil {
 					return fmt.Errorf("failed to login: %w", err)
 				}
-				data, err := config.Load()
+				data, err := f.LoadConfig()
 				if err != nil {
-					return fmt.Errorf("failed to load config data: %w", err)
+					return fmt.Errorf("failed to log in: %w", err)
 				}
 				cfg := &config.Config{
 					Email:    owner,
@@ -51,8 +51,8 @@ func NewLoginCommand(f *cliutils.Factory) *cobra.Command {
 					Webhooks: data.Webhooks,
 					Server:   f.GetServer(),
 				}
-				if err := config.Save(cfg); err != nil {
-					return fmt.Errorf("failed to save key: %w", err)
+				if err := f.SaveConfig(cfg); err != nil {
+					return fmt.Errorf("failed to log in: %w", err)
 				}
 				fmt.Println("Logged in as", owner)
 				return nil
@@ -73,9 +73,9 @@ func NewLoginCommand(f *cliutils.Factory) *cobra.Command {
 			}
 			c = client.NewClient(f.GetServer(), token, f.Http)
 			alias := cliutils.RandomAlias()
-			data, err := config.Load()
+			data, err := f.LoadConfig()
 			if err != nil {
-				return fmt.Errorf("failed to load config data: %w", err)
+				return fmt.Errorf("failed to load config file: %w", err)
 			}
 			key, err := c.CreateAPIKey(alias, l.loginEmail)
 			if err != nil {
@@ -87,8 +87,8 @@ func NewLoginCommand(f *cliutils.Factory) *cobra.Command {
 				Webhooks: data.Webhooks,
 				Server:   f.GetServer(),
 			}
-			if err := config.Save(cfg); err != nil {
-				return fmt.Errorf("failed to save key: %w", err)
+			if err := f.SaveConfig(cfg); err != nil {
+				return fmt.Errorf("failed to save information in config file: %w", err)
 			}
 			fmt.Println("Logged in as", l.loginEmail)
 			fmt.Printf("API key %q created and saved\n", alias)

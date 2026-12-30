@@ -23,13 +23,13 @@ func NewRootCommand(f *cliutils.Factory) *cobra.Command {
 	cmd.AddCommand(NewVersionCommand())
 	cmd.AddCommand(webhooks.NewWebhookCommand(f))
 	cmd.AddCommand(auth.NewLoginCommand(f))
-	cmd.AddCommand(auth.NewLogoutCommand())
+	cmd.AddCommand(auth.NewLogoutCommand(f))
 	cmd.AddCommand(pipelines.NewPipelineCommand(f))
 	cmd.AddCommand(apikeys.NewAPIKeyCommand(f))
 	cmd.AddCommand(secrets.NewSecretCommand(f))
 	cmd.AddCommand(targets.NewTargetCommand(f))
-	cmd.AddCommand(config.NewConfigCommand())
-	cmd.AddCommand(auth.NewDisconnectCommand())
+	cmd.AddCommand(config.NewConfigCommand(f))
+	cmd.AddCommand(auth.NewDisconnectCommand(f))
 	cmd.AddCommand(auth.NewRegisterCommand(f))
 	return cmd
 }

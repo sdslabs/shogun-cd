@@ -13,12 +13,32 @@ import (
 type Factory struct {
 	Server string
 	Http   *http.Client
+	config *config.Config
 }
 
 func NewFactory(httpClient *http.Client) *Factory {
 	return &Factory{
 		Http: httpClient,
 	}
+}
+
+func (f *Factory) LoadConfig() (*config.Config, error) {
+	if f.config == nil {
+		cfg, err := config.Load()
+		if err != nil {
+			return nil, err
+		}
+		f.config = cfg
+	}
+	return f.config, nil
+}
+
+func (f *Factory) SaveConfig(cfg *config.Config) error {
+	if err := config.Save(cfg); err != nil {
+		return err
+	}
+	f.config = cfg
+	return nil
 }
 
 func (f *Factory) GetServer() string {
@@ -30,7 +50,7 @@ func (f *Factory) GetServer() string {
 		return env
 	}
 
-	if cfg, err := config.Load(); err == nil && cfg.Server != "" {
+	if cfg, err := f.LoadConfig(); err == nil && cfg.Server != "" {
 		return cfg.Server
 	}
 
@@ -42,16 +62,14 @@ func (f *Factory) getCredentials() string {
 		return env
 	}
 
-	if cfg, err := config.Load(); err == nil {
-		if cfg.APIKey != "" {
-			return cfg.APIKey
-		}
+	if cfg, err := f.LoadConfig(); err == nil && cfg.APIKey != "" {
+		return cfg.APIKey
 	}
 	return ""
 }
 
 func (f *Factory) GetEmail() string {
-	if cfg, err := config.Load(); err == nil {
+	if cfg, err := f.LoadConfig(); err == nil && cfg.Email != "" {
 		return cfg.Email
 	}
 	return ""
