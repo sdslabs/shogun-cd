@@ -4,7 +4,7 @@ import "context"
 
 type WebhookFilter func(*Webhook) bool
 
-func (s *Service) Find(ctx context.Context, filter WebhookFilter) []*Webhook {
+func (s *service) Find(ctx context.Context, filter WebhookFilter) []*Webhook {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 

@@ -2,21 +2,20 @@ package webhooks
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 
 	"github.com/kunalvirwal/shogun-cd/internal/models"
 	"github.com/kunalvirwal/shogun-cd/internal/store"
+	"github.com/kunalvirwal/shogun-cd/internal/utils"
 )
 
 const (
 	prefix        = "shogun_"
-	SlugEntropy   = 8
-	SecretEntropy = 32
+	slugEntropy   = 8
+	secretEntropy = 32
 )
 
-func (s *Service) Create(ctx context.Context, input *CreateParams) (*Webhook, error) {
+func (s *service) Create(ctx context.Context, input *CreateParams) (*Webhook, error) {
 	var secret string
 	var err error
 
@@ -24,7 +23,7 @@ func (s *Service) Create(ctx context.Context, input *CreateParams) (*Webhook, er
 		return nil, ErrInvalidPipeline
 	}
 
-	secret, err = generateSecretHex(SecretEntropy) // hex: composed of 0-9 and a-f
+	secret, err = utils.GenerateSecretHex(secretEntropy) // hex: composed of 0-9 and a-f
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +49,7 @@ func (s *Service) Create(ctx context.Context, input *CreateParams) (*Webhook, er
 	}
 
 	for {
-		temp, _ := generateSecretHex(SlugEntropy)
+		temp, _ := utils.GenerateSecretHex(slugEntropy)
 		newSlug := prefix + temp
 
 		dbHook.Slug = newSlug
@@ -78,12 +77,4 @@ func (s *Service) Create(ctx context.Context, input *CreateParams) (*Webhook, er
 
 		return hook, nil
 	}
-}
-
-func generateSecretHex(numByte int) (string, error) {
-	bytes := make([]byte, numByte)
-	if _, err := rand.Read(bytes); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(bytes), nil
 }

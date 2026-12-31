@@ -20,6 +20,14 @@ func initRoutes(router *gin.Engine, m *middlewares.Manager, h *controllers.Handl
 		webhook.POST("/:slug", h.HandleWebhook)
 	}
 
+	key := router.Group("/api-keys")
+	key.Use(m.AuthRequired)
+	{
+		key.POST("", h.CreateAPIKey)
+		key.GET("", h.ListAllAPIKeys)
+		key.DELETE("/:alias", h.DeleteAPIKey)
+	}
+
 	admin := router.Group("/admin")
 	admin.Use(m.AuthRequired, m.VerifyAdmin)
 	{
@@ -29,14 +37,6 @@ func initRoutes(router *gin.Engine, m *middlewares.Manager, h *controllers.Handl
 			webhook.PATCH("/:slug/pause", h.DeactivateWebhook)
 			webhook.PATCH("/:slug/resume", h.ActivateWebhook)
 			webhook.DELETE("/:slug", h.DeleteWebhook)
-		}
-
-		// [TODO] api key routes are not implemented yet
-		key := admin.Group("/api-keys")
-		{
-			key.POST("", h.CreateAPIKey)
-			key.GET("", h.ListAllAPIKeys)
-			key.DELETE("/:key", h.DeleteAPIKey)
 		}
 
 		secret := admin.Group("/secrets")

@@ -10,7 +10,7 @@ import (
 // sync the local registry with database
 // current implementation of this function is meant to be run during startup
 // re-loading with this logic could lead to toctou errors with possible hook deletion
-func (s *Service) Load() error {
+func (s *service) Load() error {
 	ctx := context.Background()
 
 	dbHooks, err := s.store.Load(ctx)

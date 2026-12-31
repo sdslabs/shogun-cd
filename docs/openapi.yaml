@@ -193,7 +193,7 @@ paths:
     post:
       tags: [public/hook]
       summary: Webhook
-      description: Trigger the webhook by slug using either a raw token header or an HMAC signature header.
+      description: Trigger the webhook by slug using an HMAC signature header.
       requestBody:
         required: true
         content:
@@ -208,15 +208,9 @@ paths:
           schema:
             type: string
         - in: header
-          name: X-Shogun-Token
-          required: false
-          description: Raw webhook secret token; provide this OR `X-Shogun-HMAC`.
-          schema:
-            type: string
-        - in: header
           name: X-Shogun-HMAC
-          required: false
-          description: HMAC-SHA256 signature of the raw request body in `sha256=<hex>` format; provide this OR `X-Shogun-Token`.
+          required: true
+          description: HMAC-SHA256 signature of the raw request body in `sha256=<hex>` format.
           schema:
             type: string
       responses:

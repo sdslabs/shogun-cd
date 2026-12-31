@@ -12,7 +12,7 @@ import (
 )
 
 func (h *Handler) Register(c *gin.Context) {
-	var req dto.LoginInput
+	var req dto.RegisterInput
 
 	if err := c.ShouldBind(&req); err != nil {
 		h.response.BadRequest(c, "Bad Input", err)
@@ -45,6 +45,41 @@ func (h *Handler) Login(c *gin.Context) {
 	if err := c.ShouldBind(&req); err != nil {
 		h.response.BadRequest(c, "Bad Input", err)
 		return
+	}
+
+	if req.APIKey != "" {
+		key, err := h.apiKey.Authenticate(c.Request.Context(), req.APIKey)
+		if err != nil {
+			h.response.Unauthorized(c, "Invalid API Key", err)
+			return
+		}
+
+		user, err := h.user.FindOne(c.Request.Context(), &users.FilterParams{
+			Email: key.Owner,
+		})
+		if err != nil {
+			switch {
+			case errors.Is(err, users.ErrUserNotFound):
+				h.response.Unauthorized(c, "Invalid API Key", err)
+				return
+			default:
+				h.response.ServerError(c, err)
+				return
+			}
+		}
+		if !user.IsActive {
+			h.response.Forbidden(c, "This Account is Suspended", users.ErrAccountSuspended)
+			return
+		}
+
+		data := gin.H{
+			"email": key.Owner,
+			"role":  user.Role,
+		}
+
+		h.response.Success(c, fmt.Sprintf("logged in as - %v", key.Owner), data)
+		return
+
 	}
 
 	user, err := h.user.FindOne(c.Request.Context(), &users.FilterParams{
